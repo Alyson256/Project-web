@@ -1,34 +1,36 @@
-# Associacao Julieta Barros - Vitrine Digital e Gestao Comunitaria
+# Associação Julieta Barros — Vitrine Digital e Gestão Comunitária
 
-[English Version](src/documents/READMEENG.MD)
+[English Version](documents/READMEENG.MD)
 
-Aplicacao web moderna (Frontend SPA) desenvolvida para a Associacao Julieta Barros e o Departamento de Vendas Rosa Mistica, localizada na Zona Norte de Natal/RN.
+Aplicação web moderna (Frontend SPA) desenvolvida para a **Associação Julieta Barros** e o **Departamento de Vendas Rosa Mística**, localizada na Zona Norte de Natal/RN.
 
-O projeto foi concebido para atender cooperativas locais de artesanato sob o modelo O2O (Online-to-Offline), priorizando acessibilidade para pessoas idosas, usabilidade objetiva e conformidade estrita com a LGPD (Lei Geral de Protecao de Dados).
+O projeto foi concebido para atender cooperativas locais de artesanato sob o modelo **O2O (Online-to-Offline)**, priorizando acessibilidade para pessoas idosas, usabilidade objetiva e conformidade estrita com a **LGPD** (Lei Geral de Proteção de Dados).
 
-![Preview do site](src/documents/img/preview.png)
+# imagens da interface em MVP
+![Preview do site](documents/img/preview.png)
 
-
-![login](src/documents/img/acess.png)
+# tela login e demonstração de cargos disponíveis 
+![Tela de acesso](documents/img/acess.png)
 
 ---
 
-## Sumario
+## Sumário
 
-- [Visao Geral](#visao-geral)
+- [Visão Geral](#visão-geral)
 - [Tecnologias Utilizadas](#tecnologias-utilizadas)
 - [Arquitetura e Conformidade](#arquitetura-e-conformidade)
-- [Uso de Inteligencia Artificial e Sustentabilidade](#uso-de-inteligencia-artificial-e-sustentabilidade)
+- [Uso de Inteligência Artificial e Sustentabilidade](#uso-de-inteligência-artificial-e-sustentabilidade)
 - [Etapas do Projeto](#etapas-do-projeto)
 - [Como Executar Localmente](#como-executar-localmente)
-- [Scripts Disponiveis](#scripts-disponiveis)
+- [Scripts Disponíveis](#scripts-disponíveis)
 - [Acessibilidade e Usabilidade](#acessibilidade-e-usabilidade)
+- [Autor](#autor)
 
 ---
 
-## Visao Geral
+## Visão Geral
 
-A solucao oferece uma vitrine digital para valorização de pecas artesanais e divulgaçãoo de cursos e oficinas comunitarias. A negociação  ocorre no meio fisico ou por canal direto via WhatsApp, evitando a sobrecarga de cobranca online intermediada e reduzindo a exposicao de dados de compradores.
+A solução oferece uma vitrine digital para valorização de peças artesanais e divulgação de cursos e oficinas comunitárias. A negociação ocorre no meio físico ou por canal direto via WhatsApp, evitando a sobrecarga de cobrança online intermediada e reduzindo a exposição de dados de compradores.
 
 ---
 
@@ -42,106 +44,72 @@ A solucao oferece uma vitrine digital para valorização de pecas artesanais e d
 - React Router v7
 - Lucide React
 - Framer Motion
-- Vite PWA (Service Worker customizado e operacao offline)
+- Vite PWA (Service Worker customizado e operação offline)
 
-### Backend e Persistencia (Arquitetura Planejada)
+### Backend e Persistência (Arquitetura Planejada)
 - Python com Django e Django REST Framework
 - PostgreSQL (Banco de dados relacional oficial)
-- Autenticacao via JWT e sessoes com controle de acesso baseado em funcoes (RBAC)
+- Autenticação via OAuth2 (Firebase Auth) / JWT e sessões com controle de acesso baseado em funções (RBAC)
 
 ---
 
 ## Arquitetura e Conformidade
 
-- Desacoplamento Estrito: O frontend e 100% estatico e independente, comunicando-se exclusivamente por requisicoes HTTP REST em formato JSON.
-- LGPD by Design: Nao ha coleta ou armazenamento de dados sensiveis de visitantes na camada publica.
-- Persistencia Relacional: A estrutura de dados (artesaos, pecas, tecnicas, categorias e agenda de eventos) adota o modelo relacional via PostgreSQL, garantindo integridade referencial, consultas previsiveis e custo zero de leitura sob alta demanda.
+- **Desacoplamento Estrito:** O frontend é 100% estático e independente, comunicando-se exclusivamente por requisições HTTP REST em formato JSON.
+- **LGPD by Design:** Não há coleta ou armazenamento de dados sensíveis de visitantes na camada pública.
+- **Persistência Relacional:** A estrutura de dados (artesãos, peças, técnicas, categorias e agenda de eventos) adota o modelo relacional via PostgreSQL, garantindo integridade referencial, consultas previsíveis e baixo custo operacional sob alta demanda.
 
 ---
 
-## Uso de Inteligencia Artificial e Sustentabilidade
+## Uso de Inteligência Artificial e Sustentabilidade
 
-- Apoio de Inteligencia Artificial: Ferramentas de IA foram empregadas no suporte a prototipagem de interface (UI/UX), desenho de recursos de acessibilidade para a terceira idade, refinamento dos fluxos O2O e estruturacao modular dos componentes em React.
-- Gestao de Riscos de Ausencia de Manutenção: Projetos comunitarios frequentemente enfrentam periodos prolongados sem equipe tecnica dedicada para manutencao continuada. As escolhas arquiteturais foram norteadas expressamente para mitigar esse risco:
-  - Adocao de padroes abertos da web, eliminando dependencias de plataformas proprietarias fechadas que poderiam descontinuar servicos ou instituir cobrancas imprevistas.
-  - A migracao definitiva para PostgreSQL e Django fundamenta-se na maturidade de mais de duas decadas, estabilidade e vasta documentacao dessas tecnologias, permitindo que futuros desenvolvedores ou voluntarios assumam o codigo sem barreiras proprietarias.
-  - O frontend desacoplado garante que a vitrine publica continue estavel, leve e operacional mesmo em eventuais indisponibilidades ou manutencoes do servidor de backend.
-- Vida Util e Resiliencia: A arquitetura prioriza longevidade operacional, facilidade de geracao de copias de seguranca (backups) e baixo custo de hospedagem, assegurando que o projeto permaneca util a comunidade por muitos anos com intervencao minima.
+- **Apoio de Inteligência Artificial:** Ferramentas de IA foram empregadas no suporte à prototipagem de interface (UI/UX), desenho de recursos de acessibilidade para a terceira idade, refinamento dos fluxos O2O e estruturação modular dos componentes em React.
+- **Gestão de Riscos de Ausência de Manutenção:** Projetos comunitários frequentemente enfrentam períodos prolongados sem equipe técnica dedicada para manutenção continuada. As escolhas arquiteturais foram norteadas expressamente para mitigar esse risco:
+  - Adoção de padrões abertos da web, eliminando dependências de plataformas proprietárias fechadas que poderiam descontinuar serviços ou instituir cobranças imprevistas.
+  - A migração definitiva para PostgreSQL e Django fundamenta-se na maturidade de mais de duas decadas, estabilidade e vasta documentação dessas tecnologias, permitindo que futuros desenvolvedores ou voluntários assumam o código sem barreiras proprietárias.
+  - O frontend desacoplado garante que a vitrine publica continue estável, leve e operacional mesmo em eventuais indisponibilidades ou manutenções do servidor de backend.
+- **Vida Útil e Resiliência:** A arquitetura prioriza longevidade operacional, facilidade de geração de cópias de segurança (*backups*) e baixo custo de hospedagem, assegurando que o projeto permaneça útil à comunidade por muitos anos com intervenção mínima.
 
 ---
 
 ## Etapas do Projeto
 
-### Etapa 1: Interface do Usuario e Experiencia (Concluida)
+### Etapa 1: Interface do Usuário e Experiência (Concluída)
 - [x] Prototipagem da identidade visual e fluxo Mobile-First.
-- [x] Vitrine responsiva de produtos com indicacao de status (Disponivel/Vendido).
-- [x] Modais informativos para contato direto via WhatsApp institucional ou artesao.
-- [x] Agenda publica de eventos e oficinas comunitarias.
-- [x] Painel de gestao com interfaces segmentadas por papel (Produtor, Gestor e Administrador).
-- [x] Recursos avancados de acessibilidade (ajuste de fonte, alto contraste e sintetizador de voz).
-- [x] Modo PWA com cache offline de produtos e paginas essenciais.
+- [x] Vitrine responsiva de produtos com indicação de status (Disponível/Vendido).
+- [x] Modais informativos para contato direto via WhatsApp institucional ou do artesão.
+- [x] Agenda pública de eventos e oficinas comunitárias.
+- [x] Painel de gestão com interfaces segmentadas por papel (Produtor, Gestor e Administrador) e ambiente de treinamento (*Sandbox*).
+- [x] Recursos avançados de acessibilidade (ajuste de fonte, alto contraste e sintetizador de voz).
+- [x] Modo PWA com cache offline de produtos e páginas essenciais.
 
-### Etapa 2: Implementacao do Backend e Banco de Dados (Fase Atual)
-- [ ] Construcao da API REST com Django e Django REST Framework em Python.
-- [ ] Configuracao e modelagem de tabelas no PostgreSQL:
-  - Modelos de Usuarios e Perfis com RBAC (Administrador, Gestor, Produtor/Artesao).
-  - Catalogo de Produtos e Tecnicas Artesanais.
-  - Agenda de Cursos, Oficinas e Eventos do Espaco Comunitario.
-  - Modulo de Auditoria e Logs de Acoes Administrativas.
-- [ ] Autenticacao segura via tokens JWT e endpoints de sincronizacao de perfil.
-- [ ] Ativacao do painel Django Admin para controle operacional interno da diretoria.
-- [ ] Configuracao de armazenamento seguro para imagens e midias das pecas.
+### Etapa 2: Implementação do Backend e Banco de Dados (Fase Atual)
+- [ ] Construção da API REST com Django e Django REST Framework em Python.
+- [ ] Configuração e modelagem de tabelas no PostgreSQL:
+  - Modelos de Usuários e Perfis com RBAC (Administrador, Gestor, Produtor/Artesão).
+  - Catálogo de Produtos e Técnicas Artesanais.
+  - Agenda de Cursos, Oficinas e Eventos do Espaço Comunitário.
+  - Módulo de Auditoria e Logs de Ações Administrativas.
+- [ ] Autenticação segura via tokens JWT e endpoints de sincronização de perfil.
+- [ ] Ativação do painel Django Admin para controle operacional interno da diretoria.
+- [ ] Configuração de armazenamento seguro para imagens e mídias das peças.
 
-### Etapa 3: Integracao de Producao e Publicacao
-- [ ] Conexao direta dos servicos do frontend (`src/services/djangoApi.ts`) com o backend Django.
-- [ ] Homologacao dos fluxos de aprovacao de catalogo e atualizacao de status.
-- [ ] Implantacao em ambiente de producao com servidor PostgreSQL dedicado.
-- [ ] Automacao de backup continuo e monitoramento de saude via `/api/health`.
+### Etapa 3: Integração de Produção e Publicação
+- [ ] Conexão direta dos serviços do frontend (`src/services/djangoApi.ts`) com o backend Django.
+- [ ] Homologação dos fluxos de aprovação de catálogo e atualização de status.
+- [ ] Implantação em ambiente de produção com servidor PostgreSQL dedicado.
+- [ ] Automação de backup contínuo e monitoramento de saúde via `/api/health`.
 
 ---
 
 ## Como Executar Localmente
 
-### Pre-requisitos
-- Node.js (versao 18 ou superior)
+### Pré-requisitos
+- Node.js (versão 18 ou superior)
 - npm ou gerenciador de pacotes equivalente
 
 ### Procedimento
 
-1. Instale as dependencias do projeto:
+1. Instale as dependências do projeto:
    ```bash
    npm install
-   ```
-
-2. Inicie o servidor de desenvolvimento:
-   ```bash
-   npm run dev
-   ```
-
-3. Acesse a aplicacao no navegador:
-   ```text
-   http://localhost:3000
-   ```
-
----
-
-## Scripts Disponiveis
-
-- `npm run dev`: Executa o servidor de desenvolvimento com Hot Module Replacement.
-- `npm run build`: Gera a compilacao otimizada de producao no diretorio `dist/`.
-- `npm run preview`: Executa localmente o build gerado em `dist/`.
-- `npm run lint`: Valida tipos TypeScript sem emitir arquivos (`tsc --noEmit`).
-
----
-
-## Acessibilidade e Usabilidade
-
-- Modos visuais: Tema Claro, Tema Escuro e Modo de Alto Contraste.
-- Tipografia: Escala de texto com redimensionamento dinamico e opcao de fonte para dislexia.
-- Leitura por voz: Integracao nativa com a Web Speech API para leitura em voz alta.
-- Navegacao facilitada: Suporte integral a teclado, traps de foco em modais e alertas descritivos para leitores de tela.
-
-
-## autor
-
-Alyson256 (https://github.com/Alyson256)
