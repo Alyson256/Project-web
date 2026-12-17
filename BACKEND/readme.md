@@ -85,6 +85,7 @@ BACKEND/
 | `/api/wishlist/` | `GET` | Autenticado | Retorna os IDs das peças publicadas salvas na Lista de Desejos do usuário atual. |
 | `/api/products/<pk>/wishlist/` | `POST`, `DELETE` | Autenticado | Adiciona, alterna ou remove peça publicada da Lista de Desejos de forma idempotente. |
 | `/api/producer/wishlist-summary/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | Retorna total de desejos nas peças do produtor e quantos desejos cada visitante colocou (rótulo anonimizado LGPD + títulos das peças). |
+| `/api/analytics/o2o/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | Indicadores Agregados O2O (Desejos × Procuras no WhatsApp) por técnica e peça, apoiados pelas VIEWs SQL `vw_indicadores_o2o_tecnica` e `vw_indicadores_o2o_peca`. |
 | `/api/events/`, `/api/announcements/` | `GET`, `POST` | `GET` Público / `POST` Gestão | Agenda comunitária e mural de avisos. |
 | `/api/tickets/`, `/api/tickets/<pk>/status/` | `GET`, `POST`, `PATCH` | Membros internos (exceto Visitante) | Central de dúvidas do produtor e chamados de suporte técnico. |
 | `/api/audit-logs/` | `GET` | `GESTOR` ou `ADMIN` | Lista os 200 registros mais recentes de auditoria administrativa. |

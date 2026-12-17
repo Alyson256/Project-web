@@ -17,6 +17,7 @@ from .views import (
     members_list_view,
     my_contact_settings_view,
     my_wishlist_view,
+    o2o_indicators_view,
     producer_wishlist_summary_view,
     register_product_contact_view,
     request_product_adjustment_view,
@@ -73,6 +74,11 @@ urlpatterns = [
         r"^producer/wishlist-summary/?$",
         producer_wishlist_summary_view,
         name="api-producer-wishlist-summary",
+    ),
+    re_path(
+        r"^analytics/o2o/?$",
+        o2o_indicators_view,
+        name="api-analytics-o2o",
     ),
     # Agenda, avisos, chamados, auditoria e seções institucionais
     re_path(r"^events/?$", EventsCollectionView.as_view(), name="api-events"),

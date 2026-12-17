@@ -85,6 +85,7 @@ BACKEND/
 | `/api/wishlist/` | `GET` | Authenticated | Returns saved published `productIds` in the current user's Wishlist. |
 | `/api/products/<pk>/wishlist/` | `POST`, `DELETE` | Authenticated | Idempotently adds, toggles, or removes a published piece from the user's Wishlist. |
 | `/api/producer/wishlist-summary/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | Returns total wishes on the producer's pieces and how many wishes each visitor placed (LGPD-anonymized visitor label + wished piece titles). |
+| `/api/analytics/o2o/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | O2O Aggregated Indicators (Wishlist × WhatsApp Inquiries) by craft technique and piece, backed by SQL Views `vw_indicadores_o2o_tecnica` and `vw_indicadores_o2o_peca`. |
 | `/api/events/`, `/api/announcements/` | `GET`, `POST` | `GET` Public / `POST` Manager+ | Community events agenda and announcements board. |
 | `/api/tickets/`, `/api/tickets/<pk>/status/` | `GET`, `POST`, `PATCH` | Internal roles (non-Visitor) | Producer Q&A and technical support ticketing. |
 | `/api/audit-logs/` | `GET` | `GESTOR` or `ADMIN` | Returns the 200 most recent administrative audit entries. |

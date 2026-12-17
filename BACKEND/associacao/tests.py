@@ -7,6 +7,7 @@ import tempfile
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase, override_settings
 from PIL import Image
 from rest_framework.test import APIClient
@@ -398,4 +399,80 @@ class AssociacaoSecurityAndWorkflowTests(TestCase):
         self.assertEqual(rem.status_code, 200)
         self.assertFalse(rem.data["wishlisted"])
         self.assertEqual(rem.data["wishlistCount"], 1)
+
+    def test_o2o_sql_views_and_analytics_endpoint(self):
+        outro_user = User.objects.create_user(
+            username="joao_ceramica", email="joao.c@associacao.org", first_name="João", last_name="Batista"
+        )
+        outro_produtor = PerfilMembro.objects.create(
+            user=outro_user, role=PerfilMembro.Cargo.PRODUTOR, uid_externo="uid_joao_c"
+        )
+        peca_maria = Produto.objects.create(
+            produtor=self.produtor_perfil,
+            nome="Vaso Barro",
+            tecnica="Cerâmica",
+            categoria="Cerâmica",
+            preco="80.00",
+            estoque=2,
+            disponivel=True,
+            contatos_recebidos=4,
+            status=Produto.Status.PUBLICADO,
+        )
+        peca_joao = Produto.objects.create(
+            produtor=outro_produtor,
+            nome="Cesto Fibra",
+            tecnica="Trançado",
+            categoria="Trançado",
+            preco="65.00",
+            estoque=1,
+            disponivel=True,
+            contatos_recebidos=2,
+            status=Produto.Status.PUBLICADO,
+        )
+
+        vis_client = self._auth_client(self.visitante_user)
+        vis_client.post(f"/api/products/{peca_maria.pk}/wishlist/", {"action": "add"}, format="json")
+        vis_client.post(f"/api/products/{peca_joao.pk}/wishlist/", {"action": "add"}, format="json")
+
+        # 1. Verifica que as VIEWs SQL (vw_indicadores_o2o_tecnica e vw_indicadores_o2o_peca) existem e calculam exato
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT tecnica, total_pecas, total_desejos, total_contatos_whatsapp "
+                "FROM vw_indicadores_o2o_tecnica ORDER BY tecnica"
+            )
+            rows = cursor.fetchall()
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(rows[0], ("Cerâmica", 1, 1, 4))
+            self.assertEqual(rows[1], ("Trançado", 1, 1, 2))
+
+            cursor.execute(
+                "SELECT produto_id, total_desejos, total_contatos_whatsapp, engajamento_total "
+                "FROM vw_indicadores_o2o_peca WHERE produto_id = %s",
+                [peca_maria.pk],
+            )
+            peca_row = cursor.fetchone()
+            self.assertEqual(peca_row, (peca_maria.pk, 1, 4, 5))
+
+        # 2. Visitante não acessa o endpoint analítico
+        self.assertEqual(vis_client.get("/api/analytics/o2o/").status_code, 403)
+
+        # 3. Produtora vê apenas suas próprias peças por padrão
+        producer_client = self._auth_client(self.produtor_user)
+        res_prod = producer_client.get("/api/analytics/o2o/")
+        self.assertEqual(res_prod.status_code, 200)
+        self.assertEqual(res_prod.data["summary"]["totalPublishedPieces"], 1)
+        self.assertEqual(res_prod.data["summary"]["totalWishes"], 1)
+        self.assertEqual(res_prod.data["summary"]["totalWhatsappContacts"], 4)
+        self.assertEqual(len(res_prod.data["topPieces"]), 1)
+        self.assertEqual(res_prod.data["topPieces"][0]["title"], "Vaso Barro")
+
+        # 4. Gestora vê todos os indicadores agregados da associação
+        manager_client = self._auth_client(self.gestor_user)
+        res_mgr = manager_client.get("/api/analytics/o2o/")
+        self.assertEqual(res_mgr.status_code, 200)
+        self.assertEqual(res_mgr.data["summary"]["totalPublishedPieces"], 2)
+        self.assertEqual(res_mgr.data["summary"]["totalWishes"], 2)
+        self.assertEqual(res_mgr.data["summary"]["totalWhatsappContacts"], 6)
+        self.assertEqual(res_mgr.data["summary"]["whatsappPerWishRatio"], 3.0)
+        self.assertEqual(len(res_mgr.data["byTechnique"]), 2)
 

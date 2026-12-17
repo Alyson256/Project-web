@@ -205,6 +205,8 @@ Retorna a quantidade de desejos recebidos nas peças do produtor autenticado (ou
 
 | Endpoint | Método | Permissão | Payload / Resposta Resumida |
 | :--- | :---: | :--- | :--- |
+| `/api/producer/wishlist-summary/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | Resumo de desejos por visitante anonimizado |
+| `/api/analytics/o2o/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | Indicadores Agregados O2O (Desejos × WhatsApp) por técnica e por peça (`?scope=mine\|association`). |
 | `/api/cooperative/members/` | `GET` | `GESTOR`, `ADMIN` | `{ "success": true, "members": [...] }` |
 | `/api/cooperative/members/me/contact/` | `GET`, `PATCH` | `PRODUTOR`+ | `{ "whatsapp": "84999991234", "authorized": true, "receiveContactsNow": true }` |
 | `/api/cooperative/members/<id_ou_email>/role/` | `PATCH` | `GESTOR`, `ADMIN` | `{ "role": "produtor", "status": "ativo", "actionLabel": "Promoção de Cargo" }` (`403` se `GESTOR` tentar conceder/alterar `adm`). |

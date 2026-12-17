@@ -878,6 +878,125 @@ def producer_wishlist_summary_view(request):
     )
 
 
+@api_view(["GET"])
+def o2o_indicators_view(request):
+    """
+    Indicadores Agregados O2O (Lista de Desejos x Procuras no WhatsApp) com custo zero
+    de armazenamento extra, agrupados por técnica artesanal e por peça.
+    """
+    perfil = _require_roles(
+        request,
+        {
+            PerfilMembro.Cargo.PRODUTOR,
+            PerfilMembro.Cargo.GESTOR,
+            PerfilMembro.Cargo.ADMIN,
+        },
+    )
+
+    requested_scope = str(request.query_params.get("scope") or "").strip().lower()
+    is_manager = perfil.role in (PerfilMembro.Cargo.ADMIN, PerfilMembro.Cargo.GESTOR)
+    if requested_scope == "association":
+        scope = "association"
+    elif requested_scope == "mine":
+        scope = "mine"
+    else:
+        scope = "association" if is_manager else "mine"
+
+    qs = (
+        Produto.objects.select_related("produtor__user")
+        .annotate(desejos_total=Count("desejos", distinct=True))
+        .filter(status=Produto.Status.PUBLICADO)
+    )
+
+    # Produtores enxergam estritamente suas próprias peças no escopo 'mine' e no ranking de peças;
+    # no escopo 'association', veem apenas médias/totais agregados por técnica (sem expor peças alheias).
+    if scope == "mine" or not is_manager:
+        piece_qs = qs.filter(produtor=perfil)
+    else:
+        piece_qs = qs
+
+    technique_qs = qs if (is_manager and scope == "association") or (scope == "association") else qs.filter(produtor=perfil)
+
+    tech_map: dict[str, dict] = {}
+    summary_wishes = 0
+    summary_contacts = 0
+    summary_pieces = 0
+
+    for prod in technique_qs:
+        tecnica = (prod.tecnica or prod.categoria or "Artesanato").strip() or "Artesanato"
+        wishes = int(getattr(prod, "desejos_total", 0) or 0)
+        contacts = int(prod.contatos_recebidos or 0)
+        is_avail = bool(prod.disponivel and prod.estoque > 0)
+
+        summary_pieces += 1
+        summary_wishes += wishes
+        summary_contacts += contacts
+
+        if tecnica not in tech_map:
+            tech_map[tecnica] = {
+                "technique": tecnica,
+                "piecesCount": 0,
+                "availablePiecesCount": 0,
+                "totalWishes": 0,
+                "totalWhatsappContacts": 0,
+            }
+        entry = tech_map[tecnica]
+        entry["piecesCount"] += 1
+        if is_avail:
+            entry["availablePiecesCount"] += 1
+        entry["totalWishes"] += wishes
+        entry["totalWhatsappContacts"] += contacts
+
+    by_technique = []
+    for entry in tech_map.values():
+        w = entry["totalWishes"]
+        c = entry["totalWhatsappContacts"]
+        entry["whatsappPerWishRatio"] = round(c / w, 2) if w > 0 else float(c)
+        entry["totalEngagement"] = w + c
+        by_technique.append(entry)
+
+    by_technique.sort(key=lambda item: (-item["totalEngagement"], -item["totalWishes"], item["technique"]))
+
+    top_pieces = []
+    for prod in piece_qs:
+        w = int(getattr(prod, "desejos_total", 0) or 0)
+        c = int(prod.contatos_recebidos or 0)
+        top_pieces.append(
+            {
+                "id": prod.pk,
+                "title": prod.nome,
+                "technique": (prod.tecnica or prod.categoria or "Artesanato").strip() or "Artesanato",
+                "artist": prod.produtor.user.get_full_name().strip() or prod.produtor.user.username,
+                "price": float(prod.preco),
+                "stock": prod.estoque,
+                "isAvailable": bool(prod.disponivel and prod.estoque > 0),
+                "wishlistCount": w,
+                "contactsCount": c,
+                "totalEngagement": w + c,
+            }
+        )
+
+    top_pieces.sort(key=lambda item: (-item["totalEngagement"], -item["contactsCount"], -item["wishlistCount"], item["title"]))
+
+    return Response(
+        {
+            "success": True,
+            "scope": scope,
+            "sqlViews": ["vw_indicadores_o2o_tecnica", "vw_indicadores_o2o_peca"],
+            "summary": {
+                "totalPublishedPieces": summary_pieces,
+                "totalWishes": summary_wishes,
+                "totalWhatsappContacts": summary_contacts,
+                "whatsappPerWishRatio": round(summary_contacts / summary_wishes, 2)
+                if summary_wishes > 0
+                else float(summary_contacts),
+            },
+            "byTechnique": by_technique,
+            "topPieces": top_pieces[:15],
+        }
+    )
+
+
 # ============================================================================
 # EVENTOS, AVISOS, CHAMADOS (TICKETS), AUDITORIA E SEÇÕES DA ASSOCIAÇÃO
 # ============================================================================

@@ -6,6 +6,7 @@ Configurado com variáveis de ambiente (.env), RBAC JWT e segurança de produç�
 from datetime import timedelta
 from pathlib import Path
 import os
+from urllib.parse import parse_qs, unquote, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
@@ -113,14 +114,47 @@ if _env_bool("USE_SQLITE_FOR_TESTS", False):
         }
     }
 else:
+    _database_url = os.environ.get("DATABASE_URL", "").strip()
+    if _database_url:
+        _parsed = urlparse(_database_url)
+        _query = parse_qs(_parsed.query)
+        _db_name = unquote(_parsed.path.lstrip("/") or "postgres")
+        _db_user = unquote(_parsed.username or "postgres")
+        _db_password = unquote(_parsed.password or "")
+        _db_host = _parsed.hostname or "localhost"
+        _db_port = str(_parsed.port or "5432")
+        _url_sslmode = (_query.get("sslmode", [""])[0] or "").strip()
+    else:
+        _db_name = os.environ.get("DB_NAME", "julieta_db")
+        _db_user = os.environ.get("DB_USER", "postgres")
+        _db_password = os.environ.get("DB_PASSWORD", "")
+        _db_host = os.environ.get("DB_HOST", "localhost")
+        _db_port = os.environ.get("DB_PORT", "5432")
+        _url_sslmode = ""
+
+    _is_local_db = _db_host in ("localhost", "127.0.0.1", "::1")
+    _sslmode = os.environ.get("DB_SSLMODE", _url_sslmode).strip() or (
+        "prefer" if _is_local_db else "require"
+    )
+    _is_transaction_pooler = _db_port == "6543" or _env_bool(
+        "DB_DISABLE_SERVER_SIDE_CURSORS", False
+    )
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ.get("DB_NAME", "julieta_db"),
-            "USER": os.environ.get("DB_USER", "postgres"),
-            "PASSWORD": os.environ.get("DB_PASSWORD", ""),
-            "HOST": os.environ.get("DB_HOST", "localhost"),
-            "PORT": os.environ.get("DB_PORT", "5432"),
+            "NAME": _db_name,
+            "USER": _db_user,
+            "PASSWORD": _db_password,
+            "HOST": _db_host,
+            "PORT": _db_port,
+            "CONN_MAX_AGE": 0 if _is_transaction_pooler else int(os.environ.get("DB_CONN_MAX_AGE", "60")),
+            "CONN_HEALTH_CHECKS": not _is_transaction_pooler,
+            "DISABLE_SERVER_SIDE_CURSORS": _is_transaction_pooler,
+            "OPTIONS": {
+                "sslmode": _sslmode,
+                "connect_timeout": int(os.environ.get("DB_CONNECT_TIMEOUT", "10")),
+            },
         }
     }
 
@@ -191,6 +225,10 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_BROWSER_XSS_FILTER = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", False)
+    SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "0"))
+    CSRF_TRUSTED_ORIGINS = _env_list("CSRF_TRUSTED_ORIGINS", [])
 
 MAILERS = {
     "default": {
