@@ -1,0 +1,14 @@
+# Padronização automática de quebras de linha entre Windows/Linux
+* text=auto
+
+# GitHub Linguist — Calibragem da barra de linguagens do repositório
+# Oculta scripts utilitários de lote e arquivos gerados/locks
+*.bat linguist-vendored
+*.cmd linguist-vendored
+FRONTEND/package-lock.json linguist-generated
+Docs/** linguist-documentation
+*.md linguist-documentation
+
+# Destaca oficialmente os scripts analíticos O2O PostgreSQL/Supabase como SQL
+BACKEND/sql/*.sql linguist-detectable=true
+BACKEND/sql/*.sql linguist-language=SQL
