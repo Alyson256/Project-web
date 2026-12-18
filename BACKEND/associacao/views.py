@@ -124,6 +124,7 @@ class EventoViewSet(ReadOnlyModelViewSet):
     serializer_class = EventoSerializer
 
     def get_queryset(self):
+        _purge_expired_events()
         return Evento.objects.filter(ativo=True).order_by("data_hora", "-id")
 
 
@@ -1002,13 +1003,56 @@ def o2o_indicators_view(request):
 # ============================================================================
 
 
+def _parse_local_event_datetime(raw_date: str, raw_time: str) -> datetime | None:
+    if not raw_date:
+        return None
+    time_part = (raw_time or "23:59").strip()[:5]
+    if len(time_part) == 4 and ":" in time_part:
+        time_part = f"0{time_part}"
+    try:
+        parsed = datetime.fromisoformat(f"{raw_date.strip()}T{time_part}:00")
+    except ValueError:
+        return None
+    if timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
+    return parsed
+
+
+def _purge_expired_events() -> int:
+    """Remove automaticamente do banco qualquer evento cuja data e horário já tenham passado."""
+    now = timezone.now()
+    deleted_count, _ = Evento.objects.filter(data_hora__lte=now).delete()
+    return deleted_count
+
+
+def _filter_active_json_events(items: list) -> tuple[list, bool]:
+    now = timezone.now()
+    kept = []
+    changed = False
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        raw_date = str(item.get("date") or "").strip()
+        raw_time = str(item.get("time") or "23:59").strip()
+        # Só filtra automaticamente datas ISO (YYYY-MM-DD) que possuem horário exato
+        if len(raw_date) == 10 and raw_date[4] == "-" and raw_date[7] == "-":
+            dt = _parse_local_event_datetime(raw_date, raw_time)
+            if dt is not None and dt <= now:
+                changed = True
+                continue
+        kept.append(item)
+    return kept, changed
+
+
 class EventsCollectionView(APIView):
     def get(self, request):
+        _purge_expired_events()
         eventos = Evento.objects.filter(ativo=True).order_by("data_hora", "-id")
         return Response(FrontendEventSerializer(eventos, many=True, context={"request": request}).data)
 
     def post(self, request):
         actor = _require_roles(request, {PerfilMembro.Cargo.ADMIN, PerfilMembro.Cargo.GESTOR})
+        _purge_expired_events()
         data = request.data if isinstance(request.data, dict) else {}
         titulo = str(data.get("title") or data.get("titulo") or "").strip()
         if not titulo:
@@ -1024,10 +1068,9 @@ class EventsCollectionView(APIView):
             except ValueError as exc:
                 raise ValidationError({"data_hora": "Data/hora inválida."}) from exc
         elif raw_date:
-            try:
-                parsed_dt = datetime.fromisoformat(f"{raw_date}T{raw_time[:5]}:00")
-            except ValueError as exc:
-                raise ValidationError({"date": "Data ou horário inválido."}) from exc
+            parsed_dt = _parse_local_event_datetime(raw_date, raw_time)
+            if parsed_dt is None:
+                raise ValidationError({"date": "Data ou horário inválido."})
         else:
             parsed_dt = timezone.now()
 
@@ -1057,6 +1100,29 @@ class EventsCollectionView(APIView):
             FrontendEventSerializer(evento, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class EventDetailView(APIView):
+    def delete(self, request, pk: int):
+        actor = _require_roles(request, {PerfilMembro.Cargo.ADMIN, PerfilMembro.Cargo.GESTOR})
+        evento = Evento.objects.filter(pk=pk).first()
+        if evento is None:
+            return Response({"detail": "Evento não encontrado."}, status=status.HTTP_404_NOT_FOUND)
+
+        titulo = evento.titulo
+        evento.delete()
+
+        # Mantém seções JSON sincronizadas caso o mesmo ID exista lá
+        for chave in ("events", "publicEvents"):
+            sec = SecaoCooperativa.objects.filter(chave=chave).first()
+            if sec and isinstance(sec.dados, list):
+                filtered = [item for item in sec.dados if not (isinstance(item, dict) and item.get("id") == pk)]
+                if len(filtered) != len(sec.dados):
+                    sec.dados = filtered
+                    sec.save(update_fields=["dados", "atualizado_em"])
+
+        _record_audit(actor, "Exclusão de Evento", f"Evento '{titulo}' removido da agenda.")
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @api_view(["GET", "POST"])
@@ -1188,12 +1254,19 @@ def cooperative_store_get_view(request):
         is_manager = perfil.role in (PerfilMembro.Cargo.ADMIN, PerfilMembro.Cargo.GESTOR)
         is_member = perfil.role != PerfilMembro.Cargo.VISITANTE
 
+    _purge_expired_events()
     public_keys = {"siteContent", "publicEvents", "events", "announcements"}
     sections = SecaoCooperativa.objects.all()
     store_payload: dict = {}
 
     for sec in sections:
-        if sec.chave in public_keys:
+        if sec.chave in ("events", "publicEvents") and isinstance(sec.dados, list):
+            kept, changed = _filter_active_json_events(sec.dados)
+            if changed:
+                sec.dados = kept
+                sec.save(update_fields=["dados", "atualizado_em"])
+            store_payload[sec.chave] = kept
+        elif sec.chave in public_keys:
             store_payload[sec.chave] = sec.dados
         elif sec.chave == "tickets" and is_member:
             store_payload[sec.chave] = sec.dados

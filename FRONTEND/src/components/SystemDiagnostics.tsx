@@ -192,7 +192,8 @@ export function SystemDiagnostics() {
 
     // 3. PWA
     const t0Pwa = performance.now();
-    const hasSW = 'serviceWorker' in navigator;
+    const isSecureCtx = typeof window !== 'undefined' ? window.isSecureContext : true;
+    const hasSW = typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
     const latencyPwa = Math.round(performance.now() - t0Pwa) || 3;
     const isPwaSlow = latencyPwa > 1000;
 
@@ -204,10 +205,16 @@ export function SystemDiagnostics() {
         friendlyName: 'Carregamento Acelerado',
         category: 'frontend',
         status: !hasSW ? 'warning' : isPwaSlow ? 'warning' : 'success',
-        message: hasSW 
-          ? (isPwaSlow ? `PWA ativo com lentidão (${latencyPwa}ms > 1s)` : 'Modo PWA ativo') 
-          : 'Service Worker não suportado neste navegador',
-        friendlyMessage: 'O site está pronto para carregar velozmente mesmo com sinal fraco.',
+        message: hasSW
+          ? (isPwaSlow ? `PWA ativo com lentidão (${latencyPwa}ms > 1s)` : 'Modo PWA ativo e contexto seguro validado')
+          : !isSecureCtx
+            ? 'Contexto HTTP por IP de rede bloqueia Service Worker — acesse via http://localhost:3000 (ou HTTPS)'
+            : 'Service Worker não suportado neste navegador',
+        friendlyMessage: hasSW
+          ? 'O site está pronto para carregar velozmente mesmo com sinal fraco.'
+          : !isSecureCtx
+            ? 'Abra pelo endereço http://localhost:3000 (ou HTTPS) para ativar o modo instalável offline.'
+            : 'Navegador atual sem suporte a Service Worker.',
         latencyMs: latencyPwa,
       }
     }));

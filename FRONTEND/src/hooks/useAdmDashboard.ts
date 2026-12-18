@@ -11,7 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useProducts, type UserRole } from '../contexts';
-import { downloadCsvFile } from '../lib';
+import { downloadCsvFile, isEventExpired } from '../lib';
 import {
   cooperativeApi,
   fetchCooperativeStore,
@@ -806,16 +806,45 @@ export function useAdmDashboard({
     });
   };
 
-  const handleAddEventSubmit = (e: React.FormEvent) => {
+  const handleAddEventSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
-    const eventTitle = (form.elements[0] as HTMLInputElement).value;
+    const eventTitle = (form.elements[0] as HTMLInputElement).value.trim();
     const eventDate = (form.elements[1] as HTMLInputElement).value;
     const eventTime = (form.elements[2] as HTMLInputElement).value;
     const eventType = (form.elements[3] as HTMLSelectElement).value;
 
+    if (isEventExpired(eventDate, eventTime)) {
+      addToast('Escolha uma data e horário futuros para o evento.', 'error');
+      return;
+    }
+
+    let createdId = Date.now();
+    if (!isTraineeManager && isDjangoBackendEnabled()) {
+      try {
+        const token = await getIdToken().catch(() => null);
+        const created = (await cooperativeApi.createEvent(
+          {
+            title: eventTitle,
+            date: eventDate,
+            time: eventTime,
+            type: eventType,
+            description: 'Evento da nossa associação aberto à comunidade.',
+          },
+          token
+        )) as { id?: number } | null;
+        if (created && typeof created.id === 'number') {
+          createdId = created.id;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Não foi possível salvar o evento no servidor.';
+        addToast(msg, 'error');
+        return;
+      }
+    }
+
     const newEventItem: EventItem = {
-      id: Date.now(),
+      id: createdId,
       title: eventTitle,
       date: eventDate,
       time: eventTime,
@@ -886,9 +915,67 @@ export function useAdmDashboard({
         })
       );
     } else {
+      addAuditLog('Novo Evento', `Evento "${eventTitle}" agendado para ${eventDate} às ${eventTime}.`);
       addToast('Evento adicionado à agenda com sucesso!', 'success');
     }
     form.reset();
+  };
+
+  const handleDeleteEvent = (eventItem: EventItem) => {
+    requestConfirm(
+      'Excluir Evento',
+      `Deseja remover "${eventItem.title}" da agenda? Esta ação também remove o evento da página pública.`,
+      async () => {
+        if (!isTraineeManager && isDjangoBackendEnabled()) {
+          try {
+            const token = await getIdToken().catch(() => null);
+            await cooperativeApi.deleteEvent(eventItem.id, token);
+          } catch (err: any) {
+            // Se 404, o evento já pode ter expirado/sido removido no servidor
+            if (err?.status !== 404) {
+              const msg = err instanceof Error ? err.message : 'Não foi possível excluir o evento no servidor.';
+              addToast(msg, 'error');
+              closeConfirm();
+              return;
+            }
+          }
+        }
+
+        setEventsList((prev) => {
+          const next = prev.filter((ev) => ev.id !== eventItem.id);
+          if (!isTraineeManager) {
+            void getIdToken()
+              .catch(() => null)
+              .then((token) => persistCooperativeSection('events', next, token));
+          }
+          return next;
+        });
+
+        if (!isTraineeManager) {
+          try {
+            const rawPublic = localStorage.getItem('potengi_public_events');
+            if (rawPublic) {
+              const list = JSON.parse(rawPublic);
+              if (Array.isArray(list)) {
+                const updatedPublic = list.filter((item: { id?: number }) => item.id !== eventItem.id);
+                localStorage.setItem('potengi_public_events', JSON.stringify(updatedPublic));
+                void getIdToken()
+                  .catch(() => null)
+                  .then((token) => persistCooperativeSection('publicEvents', updatedPublic, token));
+              }
+            }
+          } catch {
+            // Ignora erros de armazenamento local
+          }
+          addAuditLog('Exclusão de Evento', `Evento "${eventItem.title}" removido da agenda.`);
+        }
+
+        addToast(`Evento "${eventItem.title}" removido da agenda.`, 'info');
+        closeConfirm();
+      },
+      'Sim, excluir',
+      'Voltar'
+    );
   };
 
   const handleOpenAddTraineeModal = (visitor?: UserItem) => {
@@ -1017,6 +1104,7 @@ export function useAdmDashboard({
     closeMensagem,
     openMensagem,
     handleAddEventSubmit,
+    handleDeleteEvent,
     handleOpenAddTraineeModal,
     handlePrint,
     ...contentAndTrash,

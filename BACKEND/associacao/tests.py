@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 from io import BytesIO
+from datetime import timedelta
 import shutil
 import tempfile
 from unittest.mock import patch
@@ -9,11 +10,12 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.db import connection
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import LogAuditoria, PerfilMembro, Produto
+from .models import Evento, LogAuditoria, PerfilMembro, Produto
 
 
 def _make_tiny_png_data_url() -> str:
@@ -475,4 +477,41 @@ class AssociacaoSecurityAndWorkflowTests(TestCase):
         self.assertEqual(res_mgr.data["summary"]["totalWhatsappContacts"], 6)
         self.assertEqual(res_mgr.data["summary"]["whatsappPerWishRatio"], 3.0)
         self.assertEqual(len(res_mgr.data["byTechnique"]), 2)
+
+    def test_event_manual_delete_and_automatic_expiration_purge(self):
+        manager_client = self._auth_client(self.gestor_user)
+        visitor_client = self._auth_client(self.visitante_user)
+        producer_client = self._auth_client(self.produtor_user)
+
+        now = timezone.now()
+        # Evento expirado (passou há 1 minuto) e evento futuro (daqui a 2 horas)
+        expired_ev = Evento.objects.create(
+            titulo="Oficina Encerrada",
+            tipo="Oficina",
+            data_hora=now - timedelta(minutes=1),
+            ativo=True,
+        )
+        future_ev = Evento.objects.create(
+            titulo="Feira Futura",
+            tipo="Feira",
+            data_hora=now + timedelta(hours=2),
+            ativo=True,
+        )
+
+        # GET /api/events/ purga automaticamente o evento expirado e mantém apenas o futuro
+        res_list = self.client.get("/api/events/")
+        self.assertEqual(res_list.status_code, 200)
+        self.assertEqual(len(res_list.data), 1)
+        self.assertEqual(res_list.data[0]["id"], future_ev.pk)
+        self.assertFalse(Evento.objects.filter(pk=expired_ev.pk).exists())
+
+        # Visitante e produtor não podem excluir eventos manualmente (403)
+        self.assertEqual(visitor_client.delete(f"/api/events/{future_ev.pk}/").status_code, 403)
+        self.assertEqual(producer_client.delete(f"/api/events/{future_ev.pk}/").status_code, 403)
+
+        # Gestor exclui manualmente o evento futuro (204) e registra auditoria
+        del_res = manager_client.delete(f"/api/events/{future_ev.pk}/")
+        self.assertEqual(del_res.status_code, 204)
+        self.assertFalse(Evento.objects.filter(pk=future_ev.pk).exists())
+        self.assertTrue(LogAuditoria.objects.filter(acao="Exclusão de Evento").exists())
 

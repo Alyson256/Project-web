@@ -1,5 +1,11 @@
 export { downloadCsvFile, escapeCsvCell } from './csvExport';
-export { formatLocalDatePtBr, syncPublishedProductToPublicStorage } from './dashboardUtils';
+export {
+  formatEventCountdown,
+  formatLocalDatePtBr,
+  isEventExpired,
+  parseEventDateTimeMs,
+  syncPublishedProductToPublicStorage,
+} from './dashboardUtils';
 export { auth, googleProvider, loginWithGoogle, logoutFromGoogle } from './firebase';
 export {
   GALLERY_MAX_TOTAL_BYTES,

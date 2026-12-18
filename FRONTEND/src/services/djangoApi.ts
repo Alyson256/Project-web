@@ -402,6 +402,8 @@ export const cooperativeApi = {
   getEvents: (token?: string | null) => apiRequest('/events/', {}, token),
   createEvent: (data: unknown, token?: string | null) =>
     apiRequest('/events/', { method: 'POST', body: JSON.stringify(data) }, token),
+  deleteEvent: (id: string | number, token?: string | null) =>
+    apiRequest(`/events/${id}/`, { method: 'DELETE' }, token),
 
   getAnnouncements: (token?: string | null) => apiRequest('/announcements/', {}, token),
 

@@ -1,19 +1,21 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Box,
   Calendar as CalendarIcon,
   Check,
+  Clock,
   Download,
   Palette,
   Printer,
   Shield,
   Sparkles,
+  Trash2,
   User,
   Users,
 } from 'lucide-react';
 import { useLanguage } from '../../../contexts';
-import { formatLocalDatePtBr } from '../../../lib';
+import { formatEventCountdown, formatLocalDatePtBr, parseEventDateTimeMs } from '../../../lib';
 import type { EventItem } from '../../../types';
 import { PrivacyWarning } from '../shared';
 
@@ -202,6 +204,7 @@ interface AdmAgendaTabProps {
   eventsList: EventItem[];
   isTraineeManager: boolean;
   onAddEventSubmit: (e: React.FormEvent) => void;
+  onDeleteEvent?: (event: EventItem) => void;
   onPrint: () => void;
   onExportEventsToCSV: () => void;
 }
@@ -210,10 +213,23 @@ export const AdmAgendaTab: React.FC<AdmAgendaTabProps> = ({
   eventsList,
   isTraineeManager,
   onAddEventSubmit,
+  onDeleteEvent,
   onPrint,
   onExportEventsToCSV,
 }) => {
   const { t } = useLanguage();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (eventsList.length === 0) return;
+    const hasImminentEvent = eventsList.some((ev) => {
+      const target = parseEventDateTimeMs(ev.date, ev.time);
+      return target !== null && target - Date.now() <= 24 * 60 * 60 * 1000;
+    });
+    const intervalMs = hasImminentEvent ? 1000 : 30000;
+    const timer = window.setInterval(() => setNowMs(Date.now()), intervalMs);
+    return () => window.clearInterval(timer);
+  }, [eventsList]);
 
   return (
     <div className="space-y-6">
@@ -299,25 +315,52 @@ export const AdmAgendaTab: React.FC<AdmAgendaTabProps> = ({
                 <th className="px-6 py-4 font-bold border-b border-stone-200 dark:border-stone-700">
                   {t('dash.th_tipo')}
                 </th>
+                <th className="px-6 py-4 font-bold border-b border-stone-200 dark:border-stone-700">
+                  Cronômetro (Auto-remoção)
+                </th>
+                {onDeleteEvent && (
+                  <th className="px-6 py-4 font-bold border-b border-stone-200 dark:border-stone-700 text-right no-print">
+                    Ações
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
               {eventsList.map((event, i) => (
                 <tr key={event.id} className={i !== eventsList.length - 1 ? 'border-b border-stone-100 dark:border-stone-800' : ''}>
-                  <td className="px-6 py-4 font-medium text-stone-900 dark:text-stone-100">
+                  <td className="px-6 py-4 font-medium text-stone-900 dark:text-stone-100 whitespace-nowrap">
                     {formatLocalDatePtBr(event.date)} às {event.time}
                   </td>
-                  <td className="px-6 py-4 text-stone-800 dark:text-stone-200">{event.title}</td>
+                  <td className="px-6 py-4 text-stone-800 dark:text-stone-200 font-semibold">{event.title}</td>
                   <td className="px-6 py-4">
                     <span className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 font-bold text-sm rounded-full uppercase">
                       {event.type}
                     </span>
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 font-bold text-xs sm:text-sm tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                      <span>{formatEventCountdown(event.date, event.time, nowMs)}</span>
+                    </span>
+                  </td>
+                  {onDeleteEvent && (
+                    <td className="px-6 py-4 text-right no-print">
+                      <button
+                        type="button"
+                        onClick={() => onDeleteEvent(event)}
+                        aria-label={`Excluir evento ${event.title}`}
+                        className="min-h-[44px] px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 font-bold text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Excluir</span>
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
               {eventsList.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="px-6 py-8 text-center text-stone-600 dark:text-stone-400">
+                  <td colSpan={onDeleteEvent ? 5 : 4} className="px-6 py-8 text-center text-stone-600 dark:text-stone-400">
                     Nenhum evento agendado.
                   </td>
                 </tr>

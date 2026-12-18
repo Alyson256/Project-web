@@ -13,6 +13,7 @@ import {
   ASSOCIATION_WHATSAPP_NUMBER,
   buildWhatsAppUrl,
   canContactSeller,
+  isEventExpired,
   openExternalUrl,
   recordSellerContact,
   useSellerSettings,
@@ -121,7 +122,17 @@ export default function Landing() {
   const [isStoreLoading, setIsStoreLoading] = useState<boolean>(() => spaceEvents.length === 0);
   const [apiEvents, setApiEvents] = useState<SpaceEvent[] | null>(null);
   const [isApiEventsLoading, setIsApiEventsLoading] = useState(true);
-  const displayedEvents = apiEvents ?? spaceEvents;
+  const [agendaNowMs, setAgendaNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setAgendaNowMs(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const displayedEvents = useMemo(
+    () => (apiEvents ?? spaceEvents).filter((e) => !isEventExpired(e.date, e.time, agendaNowMs)),
+    [agendaNowMs, apiEvents, spaceEvents]
+  );
 
   // Categorias de agenda
   const [selectedAgendaCategory, setSelectedAgendaCategory] = useState<'todos' | 'Curso' | 'Oficina' | 'Outro Evento'>('todos');

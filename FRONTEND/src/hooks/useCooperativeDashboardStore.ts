@@ -3,6 +3,7 @@ import { useProducts, type UserRole } from '../contexts';
 import type { HelpTicket } from '../components';
 import type { AnnouncementItem, EventItem, UserItem } from '../types';
 import { mockUsers } from '../data';
+import { isEventExpired, parseEventDateTimeMs } from '../lib';
 import {
   cooperativeApi,
   fetchCooperativeStore,
@@ -46,7 +47,8 @@ export function useCooperativeDashboardStore({
   const [usersList, setUsersList] = useState<UserItem[]>(() => (isTrainingRole ? mockUsers : []));
   const [eventsList, setEventsList] = useState<EventItem[]>(() => {
     const cached = readCachedStore();
-    return Array.isArray(cached.events) ? cached.events : [];
+    const list = Array.isArray(cached.events) ? cached.events : [];
+    return list.filter((ev) => !isEventExpired(ev.date, ev.time));
   });
   const [announcementsList, setAnnouncementsList] = useState<AnnouncementItem[]>(() => {
     const cached = readCachedStore();
@@ -75,7 +77,7 @@ export function useCooperativeDashboardStore({
       const store = await fetchCooperativeStore();
       if (!store || (isActive && !isActive())) return;
       if (Array.isArray(store.events)) {
-        setEventsList(store.events);
+        setEventsList(store.events.filter((ev) => !isEventExpired(ev.date, ev.time)));
       }
       if (Array.isArray(store.announcements)) {
         setAnnouncementsList(store.announcements);
@@ -107,6 +109,72 @@ export function useCooperativeDashboardStore({
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, [activeRole, syncStoreFromServer]);
+
+  // Cronômetro exato para auto-excluir eventos assim que a data e horário acontecem
+  useEffect(() => {
+    if (eventsList.length === 0) return;
+
+    const nowMs = Date.now();
+    const expired = eventsList.filter((ev) => isEventExpired(ev.date, ev.time, nowMs));
+
+    if (expired.length > 0) {
+      const remaining = eventsList.filter((ev) => !isEventExpired(ev.date, ev.time, nowMs));
+      setEventsList(remaining);
+
+      if (!isTrainingRole) {
+        try {
+          const rawPublic = localStorage.getItem('potengi_public_events');
+          if (rawPublic) {
+            const parsedPublic = JSON.parse(rawPublic);
+            if (Array.isArray(parsedPublic)) {
+              const expiredIds = new Set(expired.map((e) => e.id));
+              const nextPublic = parsedPublic.filter(
+                (item: { id?: number; date?: string; time?: string }) =>
+                  !expiredIds.has(item.id as number) && !isEventExpired(item.date, item.time, nowMs)
+              );
+              localStorage.setItem('potengi_public_events', JSON.stringify(nextPublic));
+              void getIdToken()
+                .catch(() => null)
+                .then((token) => persistCooperativeSection('publicEvents', nextPublic, token));
+            }
+          }
+        } catch {
+          // Ignora erros de armazenamento local
+        }
+
+        void getIdToken()
+          .catch(() => null)
+          .then((token) => {
+            void persistCooperativeSection('events', remaining, token);
+            if (isDjangoBackendEnabled()) {
+              for (const ev of expired) {
+                void cooperativeApi.deleteEvent(ev.id, token).catch(() => {
+                  // Evento já pode ter sido purgado automaticamente pelo servidor
+                });
+              }
+            }
+          });
+      }
+      return;
+    }
+
+    let nextExpirationMs: number | null = null;
+    for (const ev of eventsList) {
+      const targetMs = parseEventDateTimeMs(ev.date, ev.time);
+      if (targetMs !== null && (nextExpirationMs === null || targetMs < nextExpirationMs)) {
+        nextExpirationMs = targetMs;
+      }
+    }
+    if (nextExpirationMs === null) return;
+
+    // Agenda para o instante exato do próximo evento (com teto de 60s para manter precisão)
+    const delayMs = Math.max(500, Math.min(60_000, nextExpirationMs - nowMs + 250));
+    const timerId = window.setTimeout(() => {
+      setEventsList((prev) => prev.filter((ev) => !isEventExpired(ev.date, ev.time)));
+    }, delayMs);
+
+    return () => window.clearTimeout(timerId);
+  }, [eventsList, getIdToken, isTrainingRole]);
 
   const persistTicketsSafe = async (nextTickets: HelpTicket[]) => {
     if (isTrainingRole) return;

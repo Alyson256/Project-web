@@ -316,6 +316,7 @@ export const AdmDashboard: React.FC<AdmDashboardProps> = ({
                     eventsList={adm.eventsList}
                     isTraineeManager={isTraineeManager}
                     onAddEventSubmit={adm.handleAddEventSubmit}
+                    onDeleteEvent={adm.handleDeleteEvent}
                     onPrint={adm.handlePrint}
                     onExportEventsToCSV={adm.exportEventsToCSV}
                   />

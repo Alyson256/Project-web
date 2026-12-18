@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     EventoViewSet,
+    EventDetailView,
     EventsCollectionView,
     ProductDetailView,
     ProductsCollectionView,
@@ -82,6 +83,7 @@ urlpatterns = [
     ),
     # Agenda, avisos, chamados, auditoria e seções institucionais
     re_path(r"^events/?$", EventsCollectionView.as_view(), name="api-events"),
+    re_path(r"^events/(?P<pk>\d+)/?$", EventDetailView.as_view(), name="api-events-detail"),
     re_path(r"^announcements/?$", announcements_view, name="api-announcements"),
     re_path(r"^tickets/?$", tickets_collection_view, name="api-tickets"),
     re_path(r"^tickets/(?P<pk>\d+)/status/?$", ticket_status_view, name="api-ticket-status"),

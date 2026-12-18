@@ -53,7 +53,7 @@ else:
 
 ALLOWED_HOSTS = _env_list(
     "ALLOWED_HOSTS",
-    ["localhost", "127.0.0.1", "testserver"] if DEBUG else [],
+    ["*"] if DEBUG else [],
 )
 
 if not DEBUG and not ALLOWED_HOSTS:
@@ -181,6 +181,7 @@ CORS_ALLOWED_ORIGINS = _env_list(
         "http://127.0.0.1:5173",
     ],
 )
+CORS_ALLOW_ALL_ORIGINS = DEBUG and not bool(os.environ.get("CORS_ALLOWED_ORIGINS", "").strip())
 CORS_ALLOW_CREDENTIALS = True
 
 REST_FRAMEWORK = {
