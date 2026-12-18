@@ -11,6 +11,12 @@ export { LocationMap } from './LocationMap';
 export { OfflineIndicator } from './OfflineIndicator';
 export { PWAInstallButton } from './PWAInstallButton';
 export { ProductImage } from './ProductImage';
+export {
+  ShowcaseProductCard,
+  type ShowcaseCardData,
+  type ShowcaseProductCardProps,
+  type ShowcaseProductCardVariant,
+} from './ShowcaseProductCard';
 export { ProtectedRoute, type ProtectedRouteProps } from './ProtectedRoute';
 export { Testimonials } from './Testimonials';
 export type { ActivityLogProps } from './ActivityLog';

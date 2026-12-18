@@ -19,7 +19,15 @@ import {
   persistCooperativeSection,
   readCachedStore,
 } from '../services';
-import type { EventItem, ProductItem, UserItem } from '../types';
+import type {
+  EventItem,
+  O2OIndicatorsResponse,
+  O2OPieceMetric,
+  O2OTechniqueMetric,
+  ProductItem,
+  SystemHealthSnapshot,
+  UserItem,
+} from '../types';
 import type { HelpTicket } from '../components';
 import type { AdmOverviewTabTarget } from '../components/dashboard/adm/AdmOverviewTab';
 import type { RecentPromotion } from '../components/dashboard/adm/AdmUsersTab';
@@ -145,6 +153,93 @@ export function useAdmDashboard({
   const setEventsList = externalSetEventsList || setInternalEventsList;
 
   const [auditLogs, setAuditLogs] = useState<AdmAuditLogEntry[]>([]);
+  const [apiO2OIndicators, setApiO2OIndicators] = useState<O2OIndicatorsResponse | null>(null);
+  const [systemHealth, setSystemHealth] = useState<SystemHealthSnapshot>(() => ({
+    mode: isDjangoBackendEnabled() ? 'django' : 'local',
+    status: isDjangoBackendEnabled() ? 'checking' : 'operational',
+    backendLabel: isDjangoBackendEnabled() ? 'Django REST API' : 'Armazenamento Local',
+    databaseLabel: isDjangoBackendEnabled() ? 'PostgreSQL / Supabase' : 'Cache do Navegador',
+    checkedAt: null,
+  }));
+
+  const fallbackO2OIndicators = useMemo<O2OIndicatorsResponse>(() => {
+    const published = allProducts.filter((p) => !p.isTraining && p.status === 'publicado');
+    const techMap = new Map<string, O2OTechniqueMetric>();
+    let totalWishes = 0;
+    let totalWhatsappContacts = 0;
+
+    const topPieces: O2OPieceMetric[] = published.map((p) => {
+      const technique = (p.technique || 'Artesanato').trim() || 'Artesanato';
+      const wishes = Number(p.wishlistCount || 0);
+      const contacts = Number(p.contactsCount || 0);
+      const avail = Boolean(p.isAvailable && (p.stock ?? 1) > 0);
+      totalWishes += wishes;
+      totalWhatsappContacts += contacts;
+
+      const existing = techMap.get(technique) || {
+        technique,
+        piecesCount: 0,
+        availablePiecesCount: 0,
+        totalWishes: 0,
+        totalWhatsappContacts: 0,
+        whatsappPerWishRatio: 0,
+        totalEngagement: 0,
+      };
+      existing.piecesCount += 1;
+      if (avail) existing.availablePiecesCount += 1;
+      existing.totalWishes += wishes;
+      existing.totalWhatsappContacts += contacts;
+      existing.totalEngagement = existing.totalWishes + existing.totalWhatsappContacts;
+      existing.whatsappPerWishRatio =
+        existing.totalWishes > 0
+          ? Number((existing.totalWhatsappContacts / existing.totalWishes).toFixed(2))
+          : existing.totalWhatsappContacts;
+      techMap.set(technique, existing);
+
+      return {
+        id: p.id,
+        title: p.title,
+        technique,
+        artist: p.artist,
+        price: Number(p.price || 0),
+        stock: Number(p.stock ?? 0),
+        isAvailable: avail,
+        wishlistCount: wishes,
+        contactsCount: contacts,
+        totalEngagement: wishes + contacts,
+      };
+    });
+
+    topPieces.sort(
+      (a, b) =>
+        b.totalEngagement - a.totalEngagement ||
+        b.contactsCount - a.contactsCount ||
+        b.wishlistCount - a.wishlistCount
+    );
+
+    const byTechnique = Array.from(techMap.values()).sort(
+      (a, b) =>
+        b.totalEngagement - a.totalEngagement ||
+        b.totalWishes - a.totalWishes ||
+        a.technique.localeCompare(b.technique, 'pt-BR')
+    );
+
+    return {
+      success: true,
+      scope: 'association',
+      summary: {
+        totalPublishedPieces: published.length,
+        totalWishes,
+        totalWhatsappContacts,
+        whatsappPerWishRatio:
+          totalWishes > 0 ? Number((totalWhatsappContacts / totalWishes).toFixed(2)) : totalWhatsappContacts,
+      },
+      byTechnique,
+      topPieces: topPieces.slice(0, 15),
+    };
+  }, [allProducts]);
+
+  const o2oIndicators = apiO2OIndicators || fallbackO2OIndicators;
 
   const addAuditLog = useCallback(
     (action: string, details: string) => {
@@ -172,6 +267,63 @@ export function useAdmDashboard({
     [getIdToken, isTraineeManager]
   );
 
+  const refreshOverviewTelemetry = useCallback(async () => {
+    if (isTraineeManager) return;
+    const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+    if (!isDjangoBackendEnabled()) {
+      setSystemHealth({
+        mode: 'local',
+        status: 'operational',
+        backendLabel: 'Armazenamento Local',
+        databaseLabel: 'Cache do Navegador',
+        checkedAt: nowTime,
+      });
+      return;
+    }
+
+    try {
+      const health = await cooperativeApi.getHealth();
+      const dbName =
+        health?.database === 'postgresql'
+          ? 'PostgreSQL (Supabase)'
+          : health?.database
+            ? health.database.toUpperCase()
+            : 'PostgreSQL';
+      setSystemHealth({
+        mode: 'django',
+        status: health?.status === 'ok' ? 'operational' : 'degraded',
+        backendLabel: 'Django REST API',
+        databaseLabel: dbName,
+        checkedAt: nowTime,
+      });
+    } catch {
+      setSystemHealth({
+        mode: 'django',
+        status: 'offline',
+        backendLabel: 'Django REST API',
+        databaseLabel: 'Sem resposta no momento',
+        checkedAt: nowTime,
+      });
+    }
+
+    try {
+      const token = await getIdToken().catch(() => null);
+      const [logsRes, o2oRes] = await Promise.all([
+        cooperativeApi.getAuditLogs(token).catch(() => null),
+        cooperativeApi.getO2OIndicators('association', token).catch(() => null),
+      ]);
+      if (logsRes?.logs && Array.isArray(logsRes.logs)) {
+        setAuditLogs(logsRes.logs);
+      }
+      if (o2oRes?.success && o2oRes.summary) {
+        setApiO2OIndicators(o2oRes);
+      }
+    } catch {
+      // Mantém estado local e fallback vivo do catálogo caso indisponível
+    }
+  }, [getIdToken, isTraineeManager]);
+
   useEffect(() => {
     if (isTraineeManager) return;
     let active = true;
@@ -181,21 +333,11 @@ export function useAdmDashboard({
         setRecentPromotions(store.promotions as RecentPromotion[]);
       }
     });
-    if (isAdm && isDjangoBackendEnabled()) {
-      getIdToken()
-        .then((token) => cooperativeApi.getAuditLogs(token))
-        .then((res) => {
-          if (!active || !res?.logs) return;
-          setAuditLogs(res.logs);
-        })
-        .catch(() => {
-          // Keep current in-memory logs if unavailable
-        });
-    }
+    void refreshOverviewTelemetry();
     return () => {
       active = false;
     };
-  }, [getIdToken, isAdm, isTraineeManager]);
+  }, [isTraineeManager, refreshOverviewTelemetry]);
 
   const contentAndTrash = useAdmContentAndTrash({
     role,
@@ -478,11 +620,22 @@ export function useAdmDashboard({
 
   const exportProductsToCSV = () => {
     downloadCsvFile(
-      'produtos',
-      ['ID', 'Título', 'Técnica', 'Artista', 'Preço', 'Disponível'],
-      allProducts.map((p) => [p.id, p.title, p.technique, p.artist, p.price, p.isAvailable ? 'Sim' : 'Não'])
+      'produtos_indicadores_o2o',
+      ['ID', 'Título', 'Técnica', 'Artista', 'Preço (R$)', 'Desejos (Lista)', 'Procuras (WhatsApp)', 'Disponível'],
+      allProducts
+        .filter((p) => !p.isTraining)
+        .map((p) => [
+          p.id,
+          p.title,
+          p.technique,
+          p.artist,
+          (p.price || 0).toFixed(2),
+          p.wishlistCount || 0,
+          p.contactsCount || 0,
+          p.isAvailable ? 'Sim' : 'Não',
+        ])
     );
-    addToast('Lista de produtos exportada!', 'success');
+    addToast('Planilha de produtos e indicadores O2O exportada!', 'success');
   };
 
   const exportEventsToCSV = () => {
@@ -1058,6 +1211,9 @@ export function useAdmDashboard({
     setTicketReplyMessage,
     eventsList,
     auditLogs,
+    systemHealth,
+    o2oIndicators,
+    refreshOverviewTelemetry,
     teamMembers,
     allVisitors,
     allTrainees,

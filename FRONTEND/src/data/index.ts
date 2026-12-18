@@ -1,11 +1,9 @@
 export {
-  INITIAL_TRASH,
   calculateDaysRemaining,
   type AuditHistoryEntry,
   type TrashItem,
 } from './activityTrashData';
 export {
-  chartData,
   mockAllProducts,
   mockAnnouncements,
   mockArtisanProducts,

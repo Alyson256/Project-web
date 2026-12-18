@@ -1,15 +1,5 @@
 import type { AnnouncementItem, EventItem, ProductItem, UserItem } from '../types';
 
-export const chartData = [
-  { name: 'Seg', activeProducers: 12, newProducts: 4 },
-  { name: 'Ter', activeProducers: 15, newProducts: 7 },
-  { name: 'Qua', activeProducers: 14, newProducts: 5 },
-  { name: 'Qui', activeProducers: 18, newProducts: 10 },
-  { name: 'Sex', activeProducers: 22, newProducts: 12 },
-  { name: 'Sáb', activeProducers: 25, newProducts: 15 },
-  { name: 'Dom', activeProducers: 20, newProducts: 8 },
-];
-
 export const mockArtisanProducts: ProductItem[] = [
   { 
     id: 101, 

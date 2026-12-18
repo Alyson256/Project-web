@@ -72,4 +72,52 @@ export interface ProducerWishlistSummary {
   byVisitor: VisitorWishSummaryItem[];
 }
 
+export interface O2OTechniqueMetric {
+  technique: string;
+  piecesCount: number;
+  availablePiecesCount: number;
+  totalWishes: number;
+  totalWhatsappContacts: number;
+  whatsappPerWishRatio: number;
+  totalEngagement: number;
+}
+
+export interface O2OPieceMetric {
+  id: number;
+  title: string;
+  technique: string;
+  artist: string;
+  price: number;
+  stock: number;
+  isAvailable: boolean;
+  wishlistCount: number;
+  contactsCount: number;
+  totalEngagement: number;
+}
+
+export interface O2OIndicatorsSummary {
+  totalPublishedPieces: number;
+  totalWishes: number;
+  totalWhatsappContacts: number;
+  whatsappPerWishRatio: number;
+}
+
+export interface O2OIndicatorsResponse {
+  success: boolean;
+  scope: 'association' | 'mine';
+  sqlViews?: string[];
+  summary: O2OIndicatorsSummary;
+  byTechnique: O2OTechniqueMetric[];
+  topPieces: O2OPieceMetric[];
+}
+
+export interface SystemHealthSnapshot {
+  mode: 'django' | 'local';
+  status: 'checking' | 'operational' | 'degraded' | 'offline';
+  backendLabel: string;
+  databaseLabel: string;
+  checkedAt: string | null;
+}
+
+
 

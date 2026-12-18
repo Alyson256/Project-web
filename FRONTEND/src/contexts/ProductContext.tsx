@@ -357,14 +357,6 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const message = err instanceof Error ? err.message : 'Erro ao sincronizar catálogo de produtos.';
       if (requestSeq === syncVersionRef.current) {
         setError(message);
-        if (productsRef.current.length === 0) {
-          const localCounts = computeLocalCountsByProduct(readLocalWishlistLedger());
-          commitRealProducts(
-            mockAllProducts
-              .filter((p) => !p.isTraining)
-              .map((item) => ({ ...item, wishlistCount: localCounts.get(item.id) ?? 0 }))
-          );
-        }
       }
       return productsRef.current;
     } finally {

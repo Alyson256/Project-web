@@ -192,12 +192,19 @@ export const AdmDashboard: React.FC<AdmDashboardProps> = ({
                   recentPromotionsCount={adm.recentPromotions.length}
                   completedTrainees={adm.completedTrainees}
                   pendingApprovalProducts={adm.pendingApprovalProducts}
+                  auditLogs={adm.auditLogs}
+                  systemHealth={adm.systemHealth}
+                  o2oIndicators={adm.o2oIndicators}
                   onSelectTab={adm.setActiveTab}
                   onOpenTeamUsers={() => {
                     adm.setActiveTab('users');
                     adm.setUsersSubTab('equipe');
                   }}
                   onPromoteClick={adm.handlePromoteClick}
+                  onOpenSalesReport={() => adm.setIsPrintingSales(true)}
+                  onRefreshTelemetry={() => {
+                    void adm.refreshOverviewTelemetry();
+                  }}
                 />
               )}
 

@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { 
   Leaf, Printer, Download, X, Search, CheckCircle2, AlertTriangle, 
-  Package, DollarSign, Filter, MessageCircle 
+  Package, DollarSign, Filter, MessageCircle, Heart 
 } from 'lucide-react';
 import { ProductImage } from './ProductImage';
 import { useFocusTrap } from '../hooks';
@@ -19,6 +19,7 @@ export interface ReportProductItem {
   artistPhoto?: string;
   isTraining?: boolean;
   contactsCount?: number;
+  wishlistCount?: number;
   status?: 'publicado' | 'em_revisao' | 'rascunho' | 'ajuste_solicitado';
 }
 
@@ -48,6 +49,10 @@ export function SalesReportModal({
 
   const totalContacts = useMemo(() => {
     return products.reduce((acc, p) => acc + (p.contactsCount || 0), 0);
+  }, [products]);
+
+  const totalWishes = useMemo(() => {
+    return products.reduce((acc, p) => acc + (p.wishlistCount || 0), 0);
   }, [products]);
 
   const totalCatalogValue = useMemo(() => {
@@ -88,13 +93,14 @@ export function SalesReportModal({
       return;
     }
 
-    const headers = ['ID', 'Peça', 'Técnica', 'Quem Fez (Produtora)', 'Preço (R$)', 'Contatos Recebidos (WhatsApp)', 'Situação'];
+    const headers = ['ID', 'Peça', 'Técnica', 'Quem Fez (Produtora)', 'Preço (R$)', 'Desejos (Lista)', 'Contatos Recebidos (WhatsApp)', 'Situação'];
     const rows = filteredProducts.map(p => [
       p.id,
       `"${(p.title || '').replace(/"/g, '""')}"`,
       `"${(p.technique || 'Artesanato Potengi').replace(/"/g, '""')}"`,
       `"${(p.artist || 'Associação').replace(/"/g, '""')}"`,
       (p.price || 0).toFixed(2),
+      p.wishlistCount || 0,
       p.contactsCount || 0,
       p.isAvailable ? 'Em Estoque' : 'Esgotado'
     ]);
@@ -208,23 +214,33 @@ export function SalesReportModal({
         </div>
 
         {/* Resumo com cartões estatísticos (KPIs) */}
-        <div className="p-6 sm:p-8 bg-stone-100/60 dark:bg-stone-950/40 border-b border-stone-200 dark:border-stone-800 grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-6 sm:p-8 bg-stone-100/60 dark:bg-stone-950/40 border-b border-stone-200 dark:border-stone-800 grid grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="p-4 rounded-2xl bg-white dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 shadow-sm flex flex-col justify-between">
             <div className="flex items-center justify-between text-stone-600 dark:text-stone-400 mb-1">
               <span className="text-base font-bold">Total no Catálogo</span>
               <Package className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white">
+            <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white tabular-nums">
               {totalItems} <span className="text-base font-medium text-stone-500 dark:text-stone-400">peças</span>
             </span>
           </div>
 
           <div className="p-4 rounded-2xl bg-white dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 shadow-sm flex flex-col justify-between">
-            <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 mb-1">
-              <span className="text-base font-bold">Total Contatos</span>
-              <CheckCircle2 className="w-5 h-5" />
+            <div className="flex items-center justify-between text-rose-700 dark:text-rose-300 mb-1">
+              <span className="text-base font-bold">Lista de Desejos</span>
+              <Heart className="w-5 h-5 text-rose-600 dark:text-rose-400" />
             </div>
-            <span className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400">
+            <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white tabular-nums">
+              {totalWishes} <span className="text-base font-medium text-stone-500 dark:text-stone-400">desejos</span>
+            </span>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white dark:bg-stone-800/80 border border-stone-200 dark:border-stone-700 shadow-sm flex flex-col justify-between">
+            <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 mb-1">
+              <span className="text-base font-bold">Procuras WhatsApp</span>
+              <MessageCircle className="w-5 h-5" />
+            </div>
+            <span className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums">
               {totalContacts} <span className="text-base font-medium text-emerald-700/80 dark:text-emerald-300/80">procuras</span>
             </span>
           </div>
@@ -320,7 +336,8 @@ export function SalesReportModal({
                     <th className="p-3.5 sm:p-4">Quem Fez</th>
                     <th className="p-3.5 sm:p-4">Técnica</th>
                     <th className="p-3.5 sm:p-4 text-right">Preço</th>
-                    <th className="p-3.5 sm:p-4 text-center">Contatos (WhatsApp)</th>
+                    <th className="p-3.5 sm:p-4 text-center">Desejos</th>
+                    <th className="p-3.5 sm:p-4 text-center">Procuras (WhatsApp)</th>
                     <th className="p-3.5 sm:p-4 text-center">Situação</th>
                   </tr>
                 </thead>
@@ -346,13 +363,19 @@ export function SalesReportModal({
                       <td className="p-3.5 sm:p-4 text-stone-600 dark:text-stone-300 text-base">
                         {product.technique || 'Artesanato Local'}
                       </td>
-                      <td className="p-3.5 sm:p-4 text-right font-black text-stone-900 dark:text-white text-base whitespace-nowrap">
+                      <td className="p-3.5 sm:p-4 text-right font-black text-stone-900 dark:text-white text-base whitespace-nowrap tabular-nums">
                         {formatCurrency(product.price || 0)}
                       </td>
-                      <td className="p-3.5 sm:p-4 text-center whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-base font-black bg-emerald-100 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
-                          <MessageCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                          <span>{product.contactsCount || 0} procuras</span>
+                      <td className="p-3.5 sm:p-4 text-center whitespace-nowrap tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold bg-rose-50 text-rose-900 dark:bg-rose-950/60 dark:text-rose-200 border border-rose-200 dark:border-rose-800">
+                          <Heart className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+                          <span>{product.wishlistCount || 0}</span>
+                        </span>
+                      </td>
+                      <td className="p-3.5 sm:p-4 text-center whitespace-nowrap tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold bg-emerald-50 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <MessageCircle className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                          <span>{product.contactsCount || 0}</span>
                         </span>
                       </td>
                       <td className="p-3.5 sm:p-4 text-center whitespace-nowrap">

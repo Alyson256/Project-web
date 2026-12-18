@@ -1,5 +1,5 @@
 import { auth } from './firebase';
-import type { ProducerWishlistSummary, ProductItem } from '../types';
+import type { O2OIndicatorsResponse, ProducerWishlistSummary, ProductItem } from '../types';
 
 export interface GoogleUserPayload {
   uid: string;
@@ -387,6 +387,14 @@ export const cooperativeApi = {
   getProducerWishlistSummary: (token?: string | null, onlyMine = true) =>
     apiRequest<ProducerWishlistSummary & { success: boolean }>(
       `/producer/wishlist-summary/${onlyMine ? '?mine=true' : ''}`,
+      {},
+      token
+    ),
+
+  // === INDICADORES AGREGADOS O2O (VIEWS SQL: DESEJOS x PROCURAS WHATSAPP) ===
+  getO2OIndicators: (scope: 'association' | 'mine' = 'association', token?: string | null) =>
+    apiRequest<O2OIndicatorsResponse>(
+      `/analytics/o2o/?scope=${encodeURIComponent(scope)}`,
       {},
       token
     ),

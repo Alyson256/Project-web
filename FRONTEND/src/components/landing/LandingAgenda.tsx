@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays, Clock, MapPin, Users, BookOpen, Sparkles, Check } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, Users } from 'lucide-react';
 import { useLanguage } from '../../contexts';
 import { type SpaceEvent, getTranslatedEvent } from '../../data';
 import { ProductImage } from '../ProductImage';
@@ -24,15 +24,19 @@ export function LandingAgenda({
   coursesCount,
   workshopsCount,
   otherEventsCount,
-  isLoading = false
+  isLoading = false,
 }: LandingAgendaProps) {
   const { t, language } = useLanguage();
 
   const categoryOptions = [
-    { id: 'todos' as const, label: t('agenda.all', 'Todos'), count: spaceEvents.length, icon: CalendarDays, iconColor: '' },
-    { id: 'Curso' as const, label: t('agenda.courses', 'Cursos'), count: coursesCount, icon: BookOpen, iconColor: 'text-amber-600 dark:text-amber-400' },
-    { id: 'Oficina' as const, label: t('agenda.workshops', 'Oficinas'), count: workshopsCount, icon: Sparkles, iconColor: 'text-emerald-600 dark:text-emerald-400' },
-    { id: 'Outro Evento' as const, label: t('agenda.other_events', 'Outros Eventos'), count: otherEventsCount, icon: Users, iconColor: 'text-purple-600 dark:text-purple-400' }
+    { id: 'todos' as const, label: t('agenda.all', 'Todos'), count: spaceEvents.length },
+    { id: 'Curso' as const, label: t('agenda.courses', 'Cursos'), count: coursesCount },
+    { id: 'Oficina' as const, label: t('agenda.workshops', 'Oficinas'), count: workshopsCount },
+    {
+      id: 'Outro Evento' as const,
+      label: t('agenda.other_events', 'Encontros Comunitários'),
+      count: otherEventsCount,
+    },
   ];
 
   const getTranslatedVacancy = (vacancies?: string) => {
@@ -54,57 +58,75 @@ export function LandingAgenda({
   };
 
   return (
-    <section id="agenda" className="py-20 md:py-28 bg-stone-100/80 dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-4xl mx-auto mb-12">
-          <h2 className="text-4xl md:text-6xl font-black text-stone-900 dark:text-white tracking-tight mb-4">
+    <section
+      id="agenda"
+      className="py-20 md:py-28 bg-stone-50 dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 transition-colors"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+        <div className="max-w-3xl mx-auto text-center space-y-3">
+          <p className="text-xs sm:text-sm font-bold uppercase tracking-widest text-emerald-800 dark:text-emerald-400">
+            Convivência & Saberes · Presencial
+          </p>
+          <h2 className="text-3xl sm:text-5xl font-black text-stone-900 dark:text-white tracking-tight">
             {t('agenda.title', 'Agenda do Espaço Local')}
           </h2>
-          <p className="text-xl sm:text-2xl text-stone-700 dark:text-stone-300 leading-relaxed font-medium">
-            {t('agenda.subtitle', 'Nossa programação presencial comunitária com cursos, oficinas práticas e encontros abertos. A gente se reúne para ensinar, criar e conviver com a nossa arte.')}
+          <p className="text-lg sm:text-xl text-stone-600 dark:text-stone-300 leading-relaxed font-normal">
+            {t(
+              'agenda.subtitle',
+              'Programação comunitária presencial com cursos, oficinas práticas e rodas de saberes abertas na nossa associação.'
+            )}
           </p>
 
-          {/* Filtro de Categorias da Agenda (min-h-[56px], botões grandes acessíveis) */}
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-8">
-            {categoryOptions.map((opt) => {
-              const IconComp = opt.icon;
-              const isSelected = selectedCategory === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => onSelectCategory(opt.id)}
-                  className={`min-h-[56px] px-6 py-3.5 rounded-2xl font-black text-lg transition-all border-2 flex items-center gap-2.5 cursor-pointer active:scale-95 ${
-                    isSelected
-                      ? 'bg-emerald-800 text-white border-emerald-900 dark:bg-emerald-700 dark:border-emerald-500 shadow-md'
-                      : 'bg-white text-stone-800 hover:bg-stone-100 dark:bg-stone-800 dark:text-stone-200 border-stone-300 dark:border-stone-700'
-                  }`}
-                >
-                  <IconComp className={`w-5 h-5 shrink-0 ${opt.iconColor}`} />
-                  <span>{opt.label} ({opt.count})</span>
-                </button>
-              );
-            })}
-          </div>
+          {spaceEvents.length > 0 && (
+            <div
+              className="flex flex-wrap items-center justify-center gap-2.5 pt-4"
+              role="group"
+              aria-label="Filtrar eventos por tipo"
+            >
+              {categoryOptions.map((opt) => {
+                const isSelected = selectedCategory === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onSelectCategory(opt.id)}
+                    className={`min-h-[48px] px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base transition-colors border cursor-pointer tabular-nums ${
+                      isSelected
+                        ? 'bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-stone-900 dark:border-stone-100 shadow-2xs'
+                        : 'bg-white text-stone-700 hover:border-stone-400 dark:bg-stone-800 dark:text-stone-200 border-stone-200 dark:border-stone-700'
+                    }`}
+                  >
+                    <span>
+                      {opt.label} ({opt.count})
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Grid dos Eventos do Espaço */}
         {isLoading && spaceEvents.length === 0 ? (
           <LandingAgendaSkeleton />
         ) : filteredEvents.length > 0 ? (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-stretch">
             {filteredEvents.map((rawEvent) => {
               const event = getTranslatedEvent(rawEvent, language);
               const isCourse = event.type === 'Curso';
               const isWorkshop = event.type === 'Oficina';
+              const typeLabel = isCourse
+                ? t('agenda.type_course', 'Curso')
+                : isWorkshop
+                  ? t('agenda.type_workshop', 'Oficina')
+                  : t('agenda.type_other', 'Encontro Comunitário');
 
               return (
                 <article
                   key={event.id}
-                  className="bg-white dark:bg-stone-800 rounded-3xl p-6 sm:p-8 border-2 border-stone-200 dark:border-stone-700 shadow-md flex flex-col h-full hover:border-emerald-500 dark:hover:border-emerald-500 transition-all"
+                  className="bg-white dark:bg-stone-950/60 rounded-2xl overflow-hidden border border-stone-200 dark:border-stone-800 shadow-2xs hover:border-stone-300 dark:hover:border-stone-700 transition-colors flex flex-col h-full"
                 >
                   {event.image && (
-                    <div className="mb-6 h-48 overflow-hidden rounded-2xl bg-stone-100 dark:bg-stone-900">
+                    <div className="h-48 overflow-hidden bg-stone-100 dark:bg-stone-900 border-b border-stone-100 dark:border-stone-800">
                       <ProductImage
                         src={event.image}
                         alt={event.title}
@@ -112,103 +134,123 @@ export function LandingAgenda({
                       />
                     </div>
                   )}
-                  <div className="space-y-4 mb-6">
-                    {/* Linha de Etiquetas do Evento */}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <span
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-base font-black border ${
-                          isCourse
-                            ? 'bg-amber-100 text-amber-950 dark:bg-amber-950/80 dark:text-amber-200 border-amber-300 dark:border-amber-700'
-                            : isWorkshop
-                            ? 'bg-emerald-100 text-emerald-950 dark:bg-emerald-950/80 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700'
-                            : 'bg-purple-100 text-purple-950 dark:bg-purple-950/80 dark:text-purple-200 border-purple-300 dark:border-purple-700'
-                        }`}
-                      >
-                        {isCourse ? (
-                          <BookOpen className="w-5 h-5 shrink-0" />
-                        ) : isWorkshop ? (
-                          <Sparkles className="w-5 h-5 shrink-0" />
-                        ) : (
-                          <Users className="w-5 h-5 shrink-0" />
-                        )}
-                        <span>
-                          {isCourse 
-                            ? t('agenda.type_course', 'Curso') 
-                            : isWorkshop 
-                            ? t('agenda.type_workshop', 'Oficina') 
-                            : t('agenda.type_other', 'Outro Evento')}
-                        </span>
-                      </span>
 
-                      {event.vacancies && (
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm sm:text-base font-bold bg-stone-100 dark:bg-stone-900 text-stone-800 dark:text-stone-200 border border-stone-300 dark:border-stone-700">
-                          <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                          <span>{getTranslatedVacancy(event.vacancies)}</span>
+                  <div className="p-6 sm:p-7 flex flex-col flex-grow justify-between gap-6">
+                    <div className="space-y-3">
+                      {/* Faixa editorial de tipo + data/horário sem empilhar pills */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                        <span
+                          className={`uppercase tracking-wider ${
+                            isCourse
+                              ? 'text-amber-800 dark:text-amber-400'
+                              : 'text-emerald-800 dark:text-emerald-400'
+                          }`}
+                        >
+                          {typeLabel}
                         </span>
+
+                        {event.vacancies && (
+                          <span className="text-stone-500 dark:text-stone-400 font-medium">
+                            {getTranslatedVacancy(event.vacancies)}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="text-2xl font-extrabold text-stone-900 dark:text-white leading-snug">
+                        {event.title}
+                      </h3>
+
+                      <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 font-normal leading-relaxed">
+                        {event.description}
+                      </p>
+                    </div>
+
+                    {/* Metadados práticos alinhados diretamente por linha divisória sutil (sem card dentro de card) */}
+                    <dl className="pt-4 border-t border-stone-100 dark:border-stone-800 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm sm:text-base">
+                      <div className="flex items-start gap-2.5">
+                        <CalendarDays
+                          className="w-5 h-5 text-emerald-800 dark:text-emerald-400 shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <dt className="sr-only">Data</dt>
+                          <dd className="font-bold text-stone-900 dark:text-white">
+                            {event.day}
+                            {event.date ? (
+                              <span className="font-normal text-stone-600 dark:text-stone-300">
+                                {' '}
+                                · {event.date}
+                              </span>
+                            ) : null}
+                          </dd>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <Clock
+                          className="w-5 h-5 text-emerald-800 dark:text-emerald-400 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <dt className="sr-only">Horário</dt>
+                          <dd className="font-bold text-stone-900 dark:text-white tabular-nums">
+                            {event.time}
+                          </dd>
+                        </div>
+                      </div>
+
+                      {event.location && (
+                        <div className="flex items-start gap-2.5">
+                          <MapPin
+                            className="w-5 h-5 text-stone-500 dark:text-stone-400 shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <dt className="sr-only">Local</dt>
+                            <dd className="text-stone-700 dark:text-stone-300 font-medium">
+                              {event.location}
+                            </dd>
+                          </div>
+                        </div>
                       )}
-                    </div>
 
-                    {/* Título e Descrição */}
-                    <h3 className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-white leading-snug">
-                      {event.title}
-                    </h3>
-
-                    <p className="text-lg sm:text-xl text-stone-700 dark:text-stone-200 font-medium leading-relaxed">
-                      {event.description}
-                    </p>
-                  </div>
-
-                  {/* Caixa de Detalhes Práticos (Data, Horário, Local, Ministrante) */}
-                  <div className="mt-auto bg-stone-50 dark:bg-stone-900 rounded-2xl p-5 border border-stone-200 dark:border-stone-700 space-y-3.5">
-                    <div className="flex items-start gap-3">
-                      <CalendarDays className="w-6 h-6 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-                      <div className="text-lg text-stone-900 dark:text-white">
-                        <span className="font-black">{event.day}</span>
-                        {event.date && (
-                          <span className="text-stone-600 dark:text-stone-300 font-semibold"> · {event.date}</span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <Clock className="w-6 h-6 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                      <span className="font-black text-lg text-stone-900 dark:text-white">{event.time}</span>
-                    </div>
-
-                    {event.location && (
-                      <div className="flex items-start gap-3">
-                        <MapPin className="w-6 h-6 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-                        <span className="text-base sm:text-lg text-stone-700 dark:text-stone-300 font-semibold">
-                          {event.location}
-                        </span>
-                      </div>
-                    )}
-
-                    {event.instructor && (
-                      <div className="flex items-start gap-3">
-                        <Users className="w-6 h-6 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-                        <span className="text-base sm:text-lg text-stone-700 dark:text-stone-300 font-semibold">
-                          {event.instructor}
-                        </span>
-                      </div>
-                    )}
+                      {event.instructor && (
+                        <div className="flex items-start gap-2.5">
+                          <Users
+                            className="w-5 h-5 text-stone-500 dark:text-stone-400 shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <div>
+                            <dt className="sr-only">Responsável</dt>
+                            <dd className="text-stone-700 dark:text-stone-300 font-medium">
+                              {event.instructor}
+                            </dd>
+                          </div>
+                        </div>
+                      )}
+                    </dl>
                   </div>
                 </article>
               );
             })}
           </div>
         ) : (
-          <div className="text-center py-16 bg-white dark:bg-stone-800 rounded-3xl p-8 border-2 border-stone-200 dark:border-stone-700 max-w-xl mx-auto space-y-4">
-            <p className="text-2xl text-stone-700 dark:text-stone-300 font-bold">
-              {t('agenda.empty', 'Nenhum evento desta categoria cadastrado no momento.')}
+          <div className="text-center py-14 bg-white dark:bg-stone-950/60 rounded-2xl p-8 border border-stone-200 dark:border-stone-800 max-w-xl mx-auto space-y-4">
+            <CalendarDays className="w-10 h-10 text-stone-400 mx-auto" />
+            <p className="text-xl text-stone-700 dark:text-stone-300 font-bold">
+              {spaceEvents.length === 0
+                ? t('agenda.empty_all', 'Nenhum evento agendado no momento.')
+                : t('agenda.empty', 'Nenhum evento desta categoria agendado no momento.')}
             </p>
-            <button
-              type="button"
-              onClick={() => onSelectCategory('todos')}
-              className="min-h-[56px] px-8 py-3 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-emerald-800 dark:text-emerald-300 font-black text-lg rounded-2xl border border-stone-300 dark:border-stone-700 cursor-pointer"
-            >
-              {t('agenda.view_all', 'Ver todos os eventos')}
-            </button>
+            {selectedCategory !== 'todos' && spaceEvents.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onSelectCategory('todos')}
+                className="min-h-[48px] px-6 py-2.5 bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-emerald-800 dark:text-emerald-300 font-bold text-base rounded-xl border border-stone-200 dark:border-stone-700 cursor-pointer"
+              >
+                {t('agenda.view_all', 'Ver todos os eventos')}
+              </button>
+            )}
           </div>
         )}
       </div>
