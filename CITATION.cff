@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+title: "Associação Julieta Barros — Plataforma Digital O2O, Vitrine Rosa Mística e Gestão Comunitária"
+message: "Se você utilizar este software, sua arquitetura O2O ou seus artefatos de acessibilidade gerontecnológica em pesquisas acadêmicas ou projetos de extensão, por favor cite-o conforme os metadados abaixo."
+type: software
+authors:
+  - family-names: "Araújo"
+    given-names: "Alyson"
+    email: "contact.alysonaraujo@gmail.com"
+    affiliation: "Faculdade Gran — Atividade de Extensão Universitária em Computação e Tecnologia"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+repository-code: "https://github.com/Alyson256/Project-web"
+abstract: >-
+  Plataforma web Fullstack O2O (Online-to-Offline) concebida em projeto de extensão
+  tecnológica para a Associação Julieta Barros e seu Departamento de Vendas Rosa Mística.
+  Combina React 19 (TypeScript strict, PWA offline-capable e engenharia de acessibilidade
+  gerontecnológica), Django REST Framework (RBAC estrito em 6 níveis, autenticação Google
+  OAuth 2.0 + SimpleJWT e conformidade LGPD by design) e PostgreSQL/Supabase (views
+  analíticas de demanda O2O cruzando Lista de Desejos e procuras via WhatsApp),
+  alinhando-se aos Objetivos de Desenvolvimento Sustentável ODS 8, ODS 10 e ODS 11 da ONU.
+keywords:
+  - "extensão universitária"
+  - "O2O"
+  - "gerontecnologia"
+  - "acessibilidade web"
+  - "LGPD"
+  - "economia solidária"
+  - "patrimônio cultural"
+  - "React"
+  - "Django REST Framework"
+  - "PostgreSQL"
+license: MIT
+version: "1.0.6"
+date-released: "2026-12-18"

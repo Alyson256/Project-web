@@ -23,6 +23,14 @@ Este documento detalha as decisões arquiteturais, o Modelo Entidade-Relacioname
 - **Decisão:** Comprimir fotografias no cliente via HTML5 Canvas (`WebP`/`JPEG`, alvo ~160 KB) e, no recebimento pelo Django (`media_utils.py`), decodificar e verificar a integridade binária via `Pillow` (`Image.verify()`, limite de 5 MB), gravando arquivos reais em `MEDIA_ROOT` (`/media/produtos/` e `/media/galeria/`) e retornando apenas URLs HTTP leves.
 - **Consequência:** Consultas JSON de baixíssima latência, proteção contra upload de arquivos maliciosos disfarçados de imagem e eliminação de estouro de cota no cliente.
 
+### ADR-04: Analytics O2O via *Views* SQL de Custo Zero e Higiene Temporal da Agenda
+- **Contexto:** Bancos PostgreSQL gerenciados em planos gratuitos (como o *Free Plan* do Supabase) possuem limites estritos de armazenamento, conexões simultâneas e transferência. Gravar tabelas extras de eventos analíticos a cada clique inflaria rapidamente a cota da associação.
+- **Decisão:**
+  1. Suportar conexão via `DATABASE_URL` compatível com *Session Pooler* (`5432`) e *Transaction Pooler* (`6543`, ajustando `CONN_MAX_AGE = 0`) com `sslmode=require` automático para hosts remotos.
+  2. Consolidar o funil **Lista de Desejos × Procuras no WhatsApp** diretamente por *Views* relacionais (`0005_indicadores_o2o_views.py` e [`BACKEND/sql/supabase_o2o_hardening_and_views.sql`](../BACKEND/sql/supabase_o2o_hardening_and_views.sql): `vw_indicadores_o2o_tecnica`, `vw_indicadores_o2o_peca`, `vw_funil_o2o_associacao` e `vw_metricas_o2o_por_produtor`), calculando engajamento sobre `Produto` e `DesejoVisitante` com custo zero de linhas extras.
+  3. Implementar higiene automática de ciclo de vida: eventos comunitários cuja `data_hora` já ocorreu são purgados automaticamente no servidor (`_purge_expired_events`) e sincronizados por cronômetro em tempo real no cliente, complementados pela rotina SQL `fn_manutencao_cota_associacao()`.
+- **Consequência:** Inteligência real de demanda artesanal para produtores e gestão sem onerar o armazenamento do banco nem deixar eventos passados poluindo a vitrine pública.
+
 ---
 
 ## 2. Modelo Entidade-Relacionamento (MER)

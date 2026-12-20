@@ -66,3 +66,16 @@ O público interno da associação inclui artesãs e artesãos idosos ou em proc
 - **Leitura em Voz Alta (TTS):** Integração nativa com a `Web Speech API` (`SpeechContext`) com barra flutuante de controle para ouvir conteúdos textuais em português ou inglês.
 - **Navegação por Teclado:** Contorno `:focus-visible` de `4px` de alta visibilidade, *focus trap* (`useFocusTrap`) com fechamento por `Escape` em todos os modais e atributos ARIA semânticos (`role="dialog"`, `aria-modal`, `aria-pressed`, `aria-live`).
 - **Acabamento Editorial para Papel (`@media print`):** Como reuniões presenciais da associação e da comunidade frequentemente dependem de relatórios impressos em papel, a folha `@media print` (`index.css` e `SalesReportModal.tsx`) força corpo tipográfico ampliado (`16pt`), oculta controles interativos, evita quebra de linhas de tabela entre páginas (`break-inside: avoid`), repete cabeçalhos (`table-header-group`) e zera `border-radius: 0 !important` em tabelas e `thead` para acabamento editorial limpo.
+
+---
+
+## 4. Hardening de Banco em Nuvem (Supabase/PostgreSQL) e Matriz de Validação
+
+Quando hospedado em PostgreSQL gerenciado (Supabase), o script idempotente [`BACKEND/sql/supabase_o2o_hardening_and_views.sql`](../BACKEND/sql/supabase_o2o_hardening_and_views.sql) revoga privilégios diretos das roles públicas PostgREST (`anon` e `authenticated`) sobre o schema `public` e ativa **Row Level Security (RLS)** em todas as tabelas geridas pelo Django, garantindo que nenhuma tabela (`auth_user`, `django_session`, `associacao_*`) fique exposta fora do controle RBAC da API Django.
+
+| Dimensão Validada | Critério Técnico / Normativo | Evidência Verificável no Repositório |
+| :--- | :--- | :--- |
+| **Segurança, RBAC e LGPD** | Isolamento de 6 perfis, anti-escalonamento (`403`), anonimização `"João V."`, WhatsApp *opt-in* e RLS PostgreSQL. | `10/10` testes automatizados em [`BACKEND/associacao/tests.py`](../BACKEND/associacao/tests.py) + [`BACKEND/sql/supabase_o2o_hardening_and_views.sql`](../BACKEND/sql/supabase_o2o_hardening_and_views.sql). |
+| **Tipagem Estrita, Build e PWA** | `TypeScript strict: true`, remoção de SDKs legados e exclusão de requisições `Authorization` do cache offline. | `0` erros em `npm run lint` + `3/3` verificações em [`FRONTEND/scripts/test-release.mjs`](../FRONTEND/scripts/test-release.mjs) e [`FRONTEND/src/sw.ts`](../FRONTEND/src/sw.ts). |
+| **Acessibilidade (WCAG 2.1 AA)** | Alvos `48px–56px`, Alto Contraste sem `filter` raiz, escala `rem`, dislexia, síntese de voz e impressão `16pt`. | [`AccessibilityMenu.tsx`](../FRONTEND/src/components/AccessibilityMenu.tsx), [`ShowcaseProductCard.tsx`](../FRONTEND/src/components/ShowcaseProductCard.tsx) e [`SalesReportModal.tsx`](../FRONTEND/src/components/SalesReportModal.tsx). |
+| **Funil Analítico O2O** | Cruzamento real `Desejos × Procuras WhatsApp` por técnica e peça sem consumo adicional de linhas no banco. | Migration `0005_indicadores_o2o_views.py` e `GET /api/analytics/o2o/`. |

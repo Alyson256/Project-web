@@ -1,187 +1,106 @@
-# Associação Julieta Barros — O2O Digital Platform, Rosa Mística Showcase & Community Management (Fullstack)
+# Associação Julieta Barros — O2O Digital Platform, Rosa Mística Showcase & Community Management
 
 🌐 **Language / Idioma:** [**Português (BR)**](../README.md) | **English (EN)**
 
-> **Quick Documentation Navigation (EN / PT):**
-> - **Fullstack Monorepo:** [English](README.en.md) · [Português (Root)](../README.md)
-> - **Frontend (React 19 + PWA):** [English](../FRONTEND/src/documents/READMEENG.MD) · [Português](../FRONTEND/README.md)
-> - **Backend (Django 6.1 + DRF + PostgreSQL):** [English](../BACKEND/README.en.md) · [Português](../BACKEND/readme.md)
-> - **Scientific & Technical Reference (`Docs/`):** [Architecture, ERD & State Machines](ARQUITETURA_E_MODELAGEM.md) · [RBAC, LGPD Privacy & Gerontechnology Accessibility](SEGURANCA_LGPD_E_ACESSIBILIDADE.md) · [Complete REST API Reference](API_REFERENCE.md)
-
----
+> **Ecosystem Documentation:**
+> - **Layer Operations (Setup, Versions & `.env`):** [Frontend PWA (EN)](../FRONTEND/src/documents/READMEENG.MD) · [Frontend (PT)](../FRONTEND/README.md) · [Backend Django REST (EN)](../BACKEND/README.en.md) · [Backend (PT)](../BACKEND/readme.md)
+> - **Scientific Specifications (`Docs/`):** [Architecture, ADRs, ERD & Workflows](ARQUITETURA_E_MODELAGEM.md) · [RBAC, LGPD, Gerontechnology & Validation Matrix](SEGURANCA_LGPD_E_ACESSIBILIDADE.md) · [Complete REST API Reference](API_REFERENCE.md)
 
 ![Digital Showcase Preview — Associação Julieta Barros](../FRONTEND/src/documents/img/preview.png)
 
-## 1. Research & Social-Technical Context
+---
 
-This **Fullstack** web platform was engineered for **Associação Julieta Barros** and its **Rosa Mística Sales Department** (North Zone of Natal, RN, Brazil). It operationalizes an **Online-to-Offline (O2O)** digital showcase and community governance model tailored for community artisan associations (red clay pottery, bobbin lace, macramé, and natural fiber weaving).
+## 1. Socio-Technical Context & University Extension Framework
 
-Rather than imposing complex online payment gateways and transaction fees on artisans, the system acts as a **curated digital storefront, assisted digital-inclusion environment, and direct demand-generation channel**: visitors browse verified pieces, save favorites to a **Wishlist**, and initiate direct WhatsApp conversations with the creator, while artisans track demand per piece and per visitor under strict **LGPD (Brazilian General Data Protection Law, Law No. 13.709/2018)** safeguards.
+Traditional community craft associations simultaneously face age-related digital-literacy barriers, online invisibility, and marketplace transaction fees incompatible with small-batch handmade production. Addressing this real-world challenge while preserving direct human craft relations, this project delivers a **Fullstack O2O (*Online-to-Offline*)** platform: a curated digital showcase captures visitor interest through an interactive **Wishlist** and connects buyers directly with creators via WhatsApp, retaining 100% of craft revenue within the community.
 
-### Core Engineering Pillars
-1. **Gerontechnology & Cognitive/Motor Accessibility:** Minimum `48px–56px` touch targets, native High-Contrast mode (preserving `position: fixed`), dynamic REM typography scaling, dyslexia-friendly font toggle, integrated Web Speech API text-to-speech, modal keyboard focus traps, and `16pt` editorial print stylesheets (`@media print`).
-2. **Zero-Risk Digital Inclusion Sandboxes:** Two dedicated training roles (`Artisan Trainee` and `Management Trainee`) provide guided, isolated practice environments where newcomers rehearse product registration and content curation without risking live public data.
-3. **LGPD *by Design* & 6-Tier Server-Enforced RBAC:** Data minimization, opt-in WhatsApp disclosure, LGPD-anonymized visitor labels in producer wishlist analytics (`"João V."`), deterministic client-side SVG avatars (zero IP/name leakage to external avatar APIs), and strict server-side privilege isolation in Django.
-4. **Long-Term Software Sustainability:** Decoupled architecture built strictly on mature, open web standards (**React + TypeScript + Django REST + PostgreSQL**), avoiding proprietary BaaS vendor lock-in and supporting offline-first resilience via a custom PWA Service Worker.
+- **Extension Affiliation:** University Technology Extension Project in Computing & Information Technology (**Faculdade Gran**), combining *Design Science Research* and participatory territorial impact.
+- **Community Partner:** **Associação Julieta Barros** and **Rosa Mística Sales Department** (Natal, RN, Brazil — red clay pottery, bobbin lace, macramé, and natural fiber weaving).
+- **UN Sustainable Development Goals (2030 Agenda):** **SDG 8** (*Decent Work and Economic Growth*), **SDG 10** (*Reduced Inequalities*), and **SDG 11** (*Cultural Heritage Preservation*).
 
 ---
 
-## 2. Fullstack System Architecture
+## 2. Key Architectural & Social Differentiators
+
+- **Gerontechnology & Accessibility (WCAG 2.1 AA):** Minimum `48px–56px` touch targets, root-filter-free High Contrast mode, dynamic REM font scaling, dyslexia-friendly font toggle, *Web Speech API* text-to-speech, and `16pt` editorial print layouts (`@media print`).
+- **Zero-Risk Digital Inclusion Sandboxes:** Two isolated practice roles (`Artisan Trainee` and `Management Trainee`) enable hands-on onboarding without risking live public catalog data.
+- **Zero-Fee O2O Demand Model:** Unified editorial product cards (`ShowcaseProductCard`), auto-expiring community workshop agenda, and opt-in direct WhatsApp connection between visitors and artisans.
+- **LGPD *by Design* & 6-Tier Server RBAC:** Server-verified Google OAuth 2.0 + `SimpleJWT` (`10/10` automated security tests), visitor anonymization (`"João V."`), local deterministic SVG avatars, and authenticated cache isolation in the PWA *Service Worker* (`3/3` release checks).
+- **Zero-Cost SQL Demand Analytics:** PostgreSQL/Supabase relational views (`0005_indicadores_o2o_views.py` and [`BACKEND/sql/`](../BACKEND/sql/supabase_o2o_hardening_and_views.sql)) cross-referencing **Wishlist × WhatsApp Inquiries** by craft technique and piece (`GET /api/analytics/o2o/`) with zero extra row-quota overhead.
+
+---
+
+## 3. System Architecture Overview
 
 ```mermaid
 flowchart LR
-  subgraph Client["Client Layer (FRONTEND — React 19 + TypeScript + Vite PWA)"]
-    UI["Public Showcase & Role-Segmented Dashboards (6 Tiers)"]
-    SW["Custom Service Worker (sw.ts)\nPublic Read Cache + Auth Isolation"]
-    Ctx["AuthProvider + ProductContext\nReactive Catalog & Wishlist State"]
-  end
+  Client["Frontend SPA/PWA\nReact 19 · TypeScript Strict · Tailwind v4"]
+  API["Backend REST API\nDjango 6.1 · DRF · OAuth2 + SimpleJWT"]
+  DB[("PostgreSQL / Supabase\nRLS + O2O Analytical Views")]
+  Media[("Storage /media/\nPillow-Verified Photography")]
 
-  subgraph Server["Server Layer (BACKEND — Python + Django 6.1 + DRF)"]
-    Auth["Google OAuth 2.0 Verifier (google-auth)\n+ SimpleJWT Issuer (HS256)"]
-    API["DRF Views & Serializers\nRBAC Enforcement + Rate Throttling"]
-    Media["Media Engine (Pillow)\nBase64/Multipart -> Verified Disk Files"]
-  end
-
-  subgraph Data["Relational & Media Persistence"]
-    PG[("PostgreSQL (julieta_db)\nReferential Integrity & ORM Aggregations")]
-    FS[("MEDIA_ROOT (/media/)\nOptimized Product & Gallery Photography")]
-  end
-
-  UI --> Ctx
-  Ctx <-->|"HTTP REST JSON\nAuthorization: Bearer <JWT>"| SW
-  SW <--> API
-  Ctx <-->|"POST /api/auth/google-sync/"| Auth
+  Client <-->|"JSON REST + Bearer JWT"| API
+  API --> DB
   API --> Media
-  API --> PG
-  Auth --> PG
-  Media --> FS
 ```
 
----
-
-## 3. Technology Stack
-
-| Layer | Core Technologies | Architectural Role |
-| :--- | :--- | :--- |
-| **Frontend SPA & PWA** | React 19, TypeScript 5.8 (`strict: true`), Vite 6, Tailwind CSS v4, React Router v7, Framer Motion, Lucide React, `vite-plugin-pwa` | Accessible UI, route/role code-splitting, client-side HTML5 Canvas image compression (WebP/JPEG), and offline resilience. |
-| **Backend & REST API** | Python 3, Django 6.1.3, Django REST Framework 3.18.3, `django-cors-headers`, `python-dotenv`, `Pillow` 13 | Domain rules, editorial catalog approval workflow, media integrity validation (5 MB cap), audit logging, and 6-tier RBAC. |
-| **Authentication & Security** | Google OAuth 2.0 (`google-auth`), `djangorestframework-simplejwt` (`PyJWT`), DRF Throttling | Cryptographic server-side Google ID Token verification and stateless Django-signed JWT sessions (zero Firebase SDK footprint). |
-| **Database** | PostgreSQL (`psycopg2-binary`) + in-memory SQLite support for isolated test execution | Normalized relational schema covering members, products, visitor wishlists (`UniqueConstraint`), events, announcements, tickets, and audit logs. |
+> **Full Modeling, ADRs & Contracts:** For the complete **Entity-Relationship Diagram (ERD)**, editorial state machines, and sequence flows, see [**`Docs/ARQUITETURA_E_MODELAGEM.md`**](ARQUITETURA_E_MODELAGEM.md). The RBAC/LGPD matrix and validation evidence table are documented in [`Docs/SEGURANCA_LGPD_E_ACESSIBILIDADE.md`](SEGURANCA_LGPD_E_ACESSIBILIDADE.md), endpoint schemas in [`Docs/API_REFERENCE.md`](API_REFERENCE.md), and pinned versions/`.env` variables in [`BACKEND/README.en.md`](../BACKEND/README.en.md) and [`FRONTEND/src/documents/READMEENG.MD`](../FRONTEND/src/documents/READMEENG.MD).
 
 ---
 
-## 4. Repository Structure (`branch: fullstack`)
+## 4. Reproducibility (Quick Local Execution)
 
-```text
-Project-web/
-├── BACKEND/                         # Django REST + PostgreSQL API Server
-│   ├── associacao/                  # Main association domain application
-│   │   ├── migrations/              # Versioned schema migrations (0001 through 0004)
-│   │   ├── admin.py                 # Django Admin configuration for board governance
-│   │   ├── authentication.py        # SimpleJWT authenticator + Google OAuth2 verifier
-│   │   ├── media_utils.py           # Pillow verification & Data-URL-to-file persistence
-│   │   ├── models.py                # Relational models, 6-tier RBAC & uniqueness constraints
-│   │   ├── serializers.py           # JSON contracts (1:1 Frontend & legacy Portuguese DTOs)
-│   │   ├── tests.py                 # Automated test suite (RBAC, OAuth2, media, LGPD, wishlist)
-│   │   ├── urls.py                  # Trailing-slash-tolerant REST routing
-│   │   └── views.py                 # Catalog, member, wishlist, event, ticket & audit endpoints
-│   ├── core/                        # Project settings, CORS, SimpleJWT, DRF & root URLconf
-│   ├── .env.example                 # Documented server environment template
-│   ├── readme.md                    # Backend Documentation (PT-BR)
-│   ├── README.en.md                 # Backend Documentation (EN-US)
-│   └── requirements.txt             # Pinned Python dependencies (UTF-8)
-├── FRONTEND/                        # React + TypeScript + Vite SPA/PWA Client
-│   ├── public/                      # PWA icons, maskable assets, robots.txt & sitemap.xml
-│   ├── scripts/                     # CLI connectivity diagnostics & release verification tests
-│   ├── src/
-│   │   ├── components/              # Accessible UI components, Showcase & Role Dashboards
-│   │   ├── contexts/                # AuthProvider, ProductContext, Theme, Language, Speech, Consent
-│   │   ├── documents/               # READMEENG.MD (EN-US) & showcase preview image
-│   │   ├── hooks/                   # Domain hooks (Producer, Manager/Admin, Visitor, PWA)
-│   │   ├── lib/                     # Canvas compression, local SVG avatars, CSV export, WhatsApp
-│   │   ├── pages/                   # Landing, Login & protected Dashboard router
-│   │   ├── services/                # Unified REST client (djangoApi, cooperativeStore, OAuth2)
-│   │   ├── sw.ts                    # Custom Service Worker with connectivity broadcasting
-│   │   └── types/                   # Strict TypeScript domain interfaces
-│   ├── .env.example                 # Documented client environment template
-│   └── README.md                    # Frontend Documentation (PT-BR)
-├── Docs/                            # Scientific, architectural & API specification documents
-│   ├── README.en.md                 # This document (Fullstack Overview EN-US)
-│   ├── ARQUITETURA_E_MODELAGEM.md   # System Architecture, ERD, Data Dictionary & State Machines
-│   ├── SEGURANCA_LGPD_E_ACESSIBILIDADE.md # RBAC Matrix, LGPD Privacy & Gerontechnology Engineering
-│   └── API_REFERENCE.md             # Complete REST API Endpoint Specification
-├── start.bat                        # Windows launcher (auto-runs migrations + starts Backend & Frontend)
-├── license.md                       # MIT License
-└── README.md                        # Fullstack Overview (PT-BR)
-```
+**Prerequisites:** `Python 3.12+`, `Node.js 18+`, and `PostgreSQL 15+` (local instance or Supabase `DATABASE_URL` with `sslmode=require`).
 
----
-
-## 5. Key End-to-End Functional Workflows
-
-1. **Rosa Mística Public Showcase & Community Agenda (`/`):** Exposes exclusively approved pieces (`status = "publicado"`), craft technique filters, price sorting, community workshops/courses, institutional history, and photo gallery.
-2. **Visitor ↔ Producer Wishlist Flow:**
-   - **Visitor:** saves or removes favorite pieces directly from the Public Showcase or within the dedicated **My Wishlist** dashboard tab, backed by a relational `UniqueConstraint(visitante, produto)` preventing duplicate inflation.
-   - **Producer:** views wishlist counts on every piece card plus a **Wishes by Visitor on Your Pieces** summary card showing how many of their pieces each visitor saved, using LGPD-anonymized labels (e.g., `"João V."`, never exposing visitor emails or phone numbers).
-3. **O2O Direct WhatsApp Contact:** Requires authentication to protect artisans, enforces a 5-contacts/hour client rate limit, increments `contatos_recebidos` for association demand reports, and reveals phone numbers strictly when the producer explicitly opted in and enabled active availability.
-4. **Editorial Curation Pipeline:** Producer submissions enter `em_revisao` (locking concurrent edits); Managers either **Approve** (`publicado`) or **Request Adjustment** (`ajuste_solicitado` with written feedback, returning to `em_revisao` once edited).
-5. **Team Governance, Training & Audit Trail:** Promotion of visitors into `Artisan Trainee` (3 steps) or `Management Trainee` (4 tasks), promotion rollback window, internal help/technical tickets (with Technical Admin replies anonymized as `"Suporte técnico"`), media recycle bin, and immutable `LogAuditoria` records.
-
----
-
-## 6. Running the Fullstack Project Locally
-
-### Prerequisites
-- **Python 3.12+** and **PostgreSQL 15+** (with a local `julieta_db` database)
-- **Node.js 18+** and **npm**
-
-### Step 1 — Backend Setup (`BACKEND/`)
 ```bash
+# 1. Backend (http://127.0.0.1:8000 — .env variable reference in BACKEND/README.en.md)
 cd BACKEND
 python -m venv venv
-# Windows:
-venv\Scripts\activate
-# Linux/macOS:
-# source venv/bin/activate
-
+venv\Scripts\activate          # Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env   # Configure DB_PASSWORD and SECRET_KEY for your PostgreSQL instance
+copy .env.example .env         # Set SECRET_KEY and DATABASE_URL (or DB_*)
 python manage.py migrate
 python manage.py runserver
-```
-The Django API server runs at `http://127.0.0.1:8000` (`/api/` and `/admin/`).
 
-### Step 2 — Frontend Setup (`FRONTEND/`)
-```bash
+# 2. Frontend in a second terminal (http://localhost:3000 — auto-proxies /api and /media)
 cd FRONTEND
 copy .env.example .env.local
 npm install
 npm run dev
 ```
-Open `http://localhost:3000`. Vite automatically proxies `/api` and `/media` to `http://127.0.0.1:8000` during local development.
 
-### Windows One-Click Startup (`start.bat`)
-Once `venv`, `node_modules`, and `.env` files are configured, running `start.bat` from the repository root automatically applies pending database migrations (`python manage.py migrate --noinput`) and launches both Django and Vite terminals.
-
----
-
-## 7. Automated Quality & Verification Suites
+*(On Windows, once `venv`, `node_modules`, and `.env` files are initialized, [`start.bat`](../start.bat) runs migrations and launches both servers automatically).*
 
 ```bash
-# 1. Backend automated test suite (RBAC, OAuth2/JWT, editorial lifecycle, media, LGPD & Wishlist)
-cd BACKEND
-python manage.py test associacao --verbosity 2
-
-# 2. Frontend strict TypeScript check (strict: true), PWA build & release verification
-cd ../FRONTEND
-npm run lint
-npm run build
-npm run test:release
-npm run test:system
+# 3. Automated Verification & Test Suites (USE_SQLITE_FOR_TESTS=1 runs offline without external DB)
+cd BACKEND && USE_SQLITE_FOR_TESTS=1 python manage.py test associacao --verbosity 2
+cd ../FRONTEND && npm run lint && npm run build && npm run test:release
 ```
 
 ---
 
-## 8. License
+## 5. Community Governance, Ethics & Licensing
 
-Distributed under the **MIT License**. See [license.md](../license.md) for details.
+- **Data Sovereignty & Continuity (*Handover*):** All operational data belongs to **Associação Julieta Barros**, featuring self-service **UTF-8 CSV** and **`16pt` PDF** dashboard exports, `pg_dump`-portable standard **PostgreSQL**, and idempotent SQL provisioning ([`BACKEND/sql/supabase_o2o_hardening_and_views.sql`](../BACKEND/sql/supabase_o2o_hardening_and_views.sql)) with zero vendor lock-in. Incoming extension students or volunteer maintainers simply initialize `.env.example`, verify the test suites in Section 4, and rotate `SECRET_KEY` and database credentials bound to the association's institutional account.
+- **Explicit Dual Licensing ([`../license.md`](../license.md)):** All **software source code and engineering documentation** are released under the **MIT License**. Conversely, **photographs, community names/marks (*Associação Julieta Barros* and *Rosa Mística*), historical narratives, curatorial texts, and handcrafted works** are **not** covered by the MIT License and remain the exclusive cultural, moral, and intellectual property of the artisans and the association (commercial reuse and AI training are prohibited without prior written authorization).
+
+---
+
+## 6. How to Cite this Work
+
+Machine-readable citation metadata is available in [`../CITATION.cff`](../CITATION.cff), enabling GitHub's native **"Cite this repository"** button (APA & BibTeX).
+
+> **APA:** Araújo, A. (2026). *Associação Julieta Barros — Plataforma Digital O2O, Vitrine Rosa Mística e Gestão Comunitária* (Version 1.0.6) [Computer software]. GitHub. https://github.com/Alyson256/Project-web
+
+```bibtex
+@software{araujo2026julietabarros,
+  author       = {Ara{\'u}jo, Alyson},
+  title        = {{Associa{\c{c}}{\~a}o Julieta Barros --- Plataforma Digital O2O, Vitrine Rosa M{\'i}stica e Gest{\~a}o Comunit{\'a}ria}},
+  version      = {1.0.6},
+  year         = {2026},
+  month        = dec,
+  publisher    = {GitHub},
+  url          = {https://github.com/Alyson256/Project-web},
+  note         = {University Technology Extension Project (Faculdade Gran) in partnership with Associa{\c{c}}{\~a}o Julieta Barros, Natal/RN, Brazil}
+}
+```

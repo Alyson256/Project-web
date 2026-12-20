@@ -201,16 +201,63 @@ Retorna a quantidade de desejos recebidos nas peças do produtor autenticado (ou
 
 ---
 
+### `GET /api/analytics/o2o/`
+Retorna os indicadores agregados do funil **O2O (Lista de Desejos × Procuras no WhatsApp)** agrupados por técnica artesanal e por peça publicada, apoiados pelas *Views* SQL `vw_indicadores_o2o_tecnica` e `vw_indicadores_o2o_peca` (`0005_indicadores_o2o_views.py`).
+- **Permissão:** `PRODUTOR`, `GESTOR` ou `ADMIN` (`403 Forbidden` para `VISITANTE`)
+- **Query Params:** `?scope=association` (padrão para Gestão/Admin; em Produtor restringe `topPieces` às peças próprias) ou `?scope=mine` (estritamente peças do usuário autenticado).
+- **Resposta `200 OK`:**
+  ```json
+  {
+    "success": true,
+    "scope": "association",
+    "sqlViews": ["vw_indicadores_o2o_tecnica", "vw_indicadores_o2o_peca"],
+    "summary": {
+      "totalPublishedPieces": 12,
+      "totalWishes": 28,
+      "totalWhatsappContacts": 19,
+      "whatsappPerWishRatio": 0.68
+    },
+    "byTechnique": [
+      {
+        "technique": "Renda de Bilro",
+        "piecesCount": 4,
+        "availablePiecesCount": 3,
+        "totalWishes": 14,
+        "totalWhatsappContacts": 10,
+        "whatsappPerWishRatio": 0.71,
+        "totalEngagement": 24
+      }
+    ],
+    "topPieces": [
+      {
+        "id": 1,
+        "title": "Vaso de Barro Vermelho",
+        "technique": "Cerâmica Tradicional",
+        "artist": "Maria Artesã",
+        "price": 85.5,
+        "stock": 2,
+        "isAvailable": true,
+        "wishlistCount": 6,
+        "contactsCount": 4,
+        "totalEngagement": 10
+      }
+    ]
+  }
+  ```
+
+---
+
 ## 5. Gestão de Membros, Contato WhatsApp, Agenda, Chamados e Auditoria
 
 | Endpoint | Método | Permissão | Payload / Resposta Resumida |
 | :--- | :---: | :--- | :--- |
-| `/api/producer/wishlist-summary/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | Resumo de desejos por visitante anonimizado |
+| `/api/producer/wishlist-summary/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | Resumo de desejos por visitante anonimizado (`?mine=true\|false`). |
 | `/api/analytics/o2o/` | `GET` | `PRODUTOR`, `GESTOR`, `ADMIN` | Indicadores Agregados O2O (Desejos × WhatsApp) por técnica e por peça (`?scope=mine\|association`). |
 | `/api/cooperative/members/` | `GET` | `GESTOR`, `ADMIN` | `{ "success": true, "members": [...] }` |
 | `/api/cooperative/members/me/contact/` | `GET`, `PATCH` | `PRODUTOR`+ | `{ "whatsapp": "84999991234", "authorized": true, "receiveContactsNow": true }` |
 | `/api/cooperative/members/<id_ou_email>/role/` | `PATCH` | `GESTOR`, `ADMIN` | `{ "role": "produtor", "status": "ativo", "actionLabel": "Promoção de Cargo" }` (`403` se `GESTOR` tentar conceder/alterar `adm`). |
-| `/api/events/` | `GET`, `POST` | `GET` Público / `POST` Gestão | Lista e cadastra cursos, oficinas e feiras comunitárias. |
+| `/api/events/` | `GET`, `POST` | `GET` Público / `POST` Gestão | Lista eventos futuros (purga automaticamente no banco eventos cuja `data_hora` já passou) e cadastra novos eventos. |
+| `/api/events/<pk>/` | `DELETE` | `GESTOR`, `ADMIN` | Remove manualmente evento da agenda relacional e das seções públicas sincronizadas (`200` / `204`). |
 | `/api/announcements/` | `GET`, `POST` | `GET` Público / `POST` Gestão | Lista e publica avisos institucionais. |
 | `/api/tickets/` | `GET`, `POST` | Membros (exceto Visitante) | Lista (filtrada por papel) e abre chamados de dúvidas ou suporte técnico. |
 | `/api/tickets/<pk>/status/` | `PATCH` | `GESTOR`, `ADMIN` | `{ "status": "aberto" \| "fechado" }` |
